@@ -23,6 +23,9 @@ jobs:
       - name: Read release version
         id: meta
         run: python3 tools/release_feed.py --metadata >> "$GITHUB_OUTPUT"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Android platform and build tools
         env:
           SDK: ${{ steps.meta.outputs.sdk }}
