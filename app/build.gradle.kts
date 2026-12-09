@@ -16,7 +16,7 @@ require(updateRepository.isEmpty() || (Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+").ma
     && !updateRepository.equals("FlinnZee/hidara-android", ignoreCase = true))) {
     "Use your own GitHub owner/repository for Harmon updates."
 }
-val publishing = providers.gradleProperty("harmonPublish").orNull == "true"
+val harmonReleasePublishing = providers.gradleProperty("harmonPublish").orNull == "true"
 
 android {
     namespace = "com.nimaa.hidara"
@@ -54,7 +54,7 @@ android {
     fun key(name: String, env: String): String? = keystore.getProperty(name) ?: System.getenv(env)
     val releaseKey = key("storeFile", "HARMON_KEYSTORE")?.let { rootProject.file(it) }?.takeIf { it.exists() }
 
-    if (publishing) {
+    if (harmonReleasePublishing) {
         require(updateRepository.isNotEmpty()) { "Harmon update repository is required for publishing." }
         require(project.findProperty("appIdSuffix") == null) { "Staging builds cannot be published." }
         require(releaseKey != null && !key("storePassword", "HARMON_KEYSTORE_PASSWORD").isNullOrBlank()
