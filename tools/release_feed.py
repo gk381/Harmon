@@ -44,6 +44,12 @@ def feed(repo, apk, cert, root=ROOT):
             'size': size, 'sha256': digest, 'minSdk': min_sdk, 'beta': True,
             'signingCertSha256': cert, 'notes': notes['items']}
 
+def validate_min_sdk(badging, expected):
+    values = re.findall(r"(?m)^(?:sdkVersion|minSdkVersion):[ \t]*'([^'\r\n]+)'[ \t]*$", badging)
+    if not values or set(values) != {str(expected)}:
+        raise ValueError(f'Unexpected minSdk: expected {expected}, found {values}')
+    print(f'APK minSdk verified: {expected}')
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--metadata',action='store_true'); p.add_argument('--repo'); p.add_argument('--apk',type=Path); p.add_argument('--build-tools',type=Path); p.add_argument('--out',type=Path,default=ROOT/'dist'); a=p.parse_args()
     version,code,min_sdk,sdk,app_id,notes=metadata()
@@ -54,7 +60,7 @@ def main():
     package=next(line for line in badging.splitlines() if line.startswith('package:'))
     for expected in (f"name='{app_id}'", f"versionCode='{code}'", f"versionName='{version}'"):
         if expected not in package: raise ValueError('Unexpected APK metadata: '+package)
-    if f"sdkVersion:'{min_sdk}'" not in badging: raise ValueError('Unexpected minSdk')
+    validate_min_sdk(badging, min_sdk)
     signing=subprocess.check_output([str(a.build_tools/'apksigner'),'verify','--print-certs',str(a.apk)],text=True)
     certs=re.findall(r'Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})',signing)
     if len(certs)!=1: raise ValueError('Expected exactly one signing certificate')
