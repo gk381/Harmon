@@ -1,0 +1,62 @@
+[
+  {
+    "version": "0.15.5",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Independent Harmon updates",
+        "text": "Signed GitHub Releases, automatic update checks, download progress and Android installation. No upstream update server or remote hold switch."
+      }
+    ]
+  },
+  {
+    "version": "0.15.4",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Harmon developer profile",
+        "text": "Welcome and About show the Harmon maintainer. Upstream authorship is retained in Open-source licenses. Removed obsolete upstream contact, legal links and update endpoints."
+      }
+    ]
+  },
+  {
+    "version": "0.15.3",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Hybrid recommendations",
+        "text": "Combines original radio and mix generation with Virel on-device taste ranking, discovery and queue feedback."
+      }
+    ]
+  },
+  {
+    "version": "0.15.2",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "144 Hz priority",
+        "text": "Always request 144 Hz in Harmon windows when supported at the current resolution. Android may still override the request."
+      }
+    ]
+  },
+  {
+    "version": "0.15.1",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Settings in the navigation bar",
+        "text": "Open Settings directly from the glass navigation bar."
+      },
+      {
+        "kind": "better",
+        "title": "Independent music player",
+        "text": "Removed Hidara account, cloud sync, friends, chat and community. Local music and supported music-service integrations remain."
+      }
+    ]
+  }
+]

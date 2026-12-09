@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets a test update feed run on the PC, reached through `adb reverse` at 127.0.0.1
+     (Android 16+ keeps apps off private addresses like the emulator's 10.0.2.2). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:networkSecurityConfig="@xml/debug_network" />
+</manifest>

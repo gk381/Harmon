@@ -1,0 +1,15 @@
+# What hidara does on every start and on every scroll, compiled ahead of time: the first
+# frames of the app, the lists, the player and the lyrics skip the slow cold run.
+HSPLcom/nimaa/hidara/**;->**(**)**
+Lcom/nimaa/hidara/**;
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
+HSPLandroidx/navigation/**;->**(**)**
+HSPLandroidx/media3/exoplayer/**;->**(**)**
+HSPLandroidx/media3/session/**;->**(**)**
+HSPLandroidx/room/**;->**(**)**
+HSPLcoil3/**;->**(**)**
+HSPLokhttp3/**;->**(**)**

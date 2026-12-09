@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Public developer identity and owner-provided contact links. -->
+    <string name="developer_name" translatable="false">Gaganatha</string>
+    <string name="developer_telegram_url" translatable="false">https://t.me/LGKPERERA</string>
+    <string name="developer_whatsapp_url" translatable="false">https://wa.me/qr/SEEFSLWWZ77VF1</string>
+    <string name="developer_facebook_url" translatable="false">https://www.facebook.com/share/1DtzX2rXYB/</string>
+    <string name="developer_meet">Meet the developer</string>
+    <string name="developer_page">About developer</string>
+    <string name="developer_role">Harmon · App developer</string>
+    <string name="developer_made_in">Made in Sri Lanka</string>
+    <string name="developer_contact">Contact developer</string>
+    <string name="developer_social">Find the developer online</string>
+    <string name="developer_not_configured">Not configured</string>
+    <string name="developer_contact_pending">Contact links have not been configured yet.</string>
+    <string name="developer_link_error">No application could open this link.</string>
+    <string name="developer_close">Close</string>
+    <string name="developer_app_info">App information</string>
+    <string name="developer_build">Version %1$s · Build %2$d</string>
+</resources>

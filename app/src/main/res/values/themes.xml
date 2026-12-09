@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg0">#FF000000</color>
+
+    <!-- The app draws everything in Compose; this theme only sets the window. -->
+    <style name="Theme.Hidara" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg0</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Launch: the hidara mark on the base colour, then Theme.Hidara. -->
+    <style name="Theme.Hidara.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/bg0</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg</item>
+        <item name="postSplashScreenTheme">@style/Theme.Hidara</item>
+    </style>
+</resources>
