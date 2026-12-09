@@ -19,5 +19,3 @@ dist/
 *.pem
 *.key
 *.base64
-
-BUILD_LOG.txt

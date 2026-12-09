@@ -1,4 +1,4 @@
-# Harmon for Android — 0.15.5 beta
+# Harmon for Android — 0.15.25 Ultra Smooth Performance Edition
 
 Independent GPLv3 fork of hidara for Android (upstream snapshot 9afa9bfa85f7049a0e436f4d40f763b1ea6ada26). Harmon fork developer: Gaganatha. Original project by NiMAA for ZynTECH, Sri Lanka. See UPSTREAM-README.md and LICENSE. This project is modified; it is not an official hidara release.
 
@@ -17,7 +17,7 @@ Harmon requests a 144 Hz display mode at the current resolution whenever availab
 
 ## Fork differences
 - Hidara Cloud, Social, chat, account, handoff and remote hold modules removed. Settings replaces Friends in the glass tab bar. YouTube Music, Spotify and Last.fm integrations remain separate; local music data is retained. Historical upstream changelog is archived outside app assets.
-- Harmon display name, waveform-H icon, developer profile, and separate Android application ID. Original player, lyrics, glass, motion, audio effects, streaming and local/offline code retained. Recommendations combine the upstream candidate/mix logic with Virel ranking.
+- Harmon display name, silver Harmon wordmark icon, developer profile, and separate Android application ID. Original player, lyrics, glass, motion, audio effects, streaming and local/offline code retained. Recommendations combine the upstream candidate/mix logic with Virel ranking.
 - Upstream remote app shutdown and upstream update endpoints remain disconnected. Signed Harmon GitHub Releases now supply updates when a repository and permanent signing key are configured. See GITHUB-SETUP.md.
 - Historical changelog and upstream license notices retained. Original branding images replaced; original authorship retained.
 
@@ -42,3 +42,5 @@ No Android build or runtime equivalence is claimed without successful compilatio
 - Automatic update checks use the configured repository only. The update is downloaded on unmetered networks if enabled. Android may require permission/confirmation; do not promise silent installation.
 - No new cloud/social server is needed. YouTube Music, Spotify and other independent music-service integrations still require their own services. Original namespace and local database names stay unchanged for compatibility.
 - See GITHUB-SETUP.md for setup, permanent signing key and release checklist.
+
+Spatial rendering uses the MIT KEMAR HRTF database (Bill Gardner and Keith Martin, 1994, MIT Media Laboratory); see licenses/MIT-KEMAR.txt.

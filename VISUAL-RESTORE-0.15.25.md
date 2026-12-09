@@ -1,0 +1,1 @@
+Restores Home artwork blur, motion-video fade timings and list animations from Harmon 0.15.23. Retains cached filtering, lifecycle collection, stable keys and carousel position from 0.15.24. Other player animations unchanged. Not verified against running Hidara APK; Android build and device tests pending.

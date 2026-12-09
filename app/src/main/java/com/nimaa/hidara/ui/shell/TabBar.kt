@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -161,7 +162,11 @@ private fun TabPill(tabs: List<Tab>, current: Tab?, fold: Float, backdrop: Glass
                     .fillMaxHeight()
                     .graphicsLayer { alpha = 1f - fold }
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.11f)),
+                    .background(Brush.verticalGradient(listOf(
+                        if (hidara.isLight) Color.White.copy(alpha = .96f) else Color.White.copy(alpha = .19f),
+                        hidara.accent.copy(alpha = if (hidara.isLight) .22f else .12f),
+                    )))
+                    .border(1.dp, if (hidara.isLight) hidara.accent.copy(alpha = .55f) else Color.White.copy(alpha = .24f), CircleShape),
             )
         }
         Row(Modifier.fillMaxSize().graphicsLayer { alpha = (1f - fold * 2f).coerceIn(0f, 1f) }) {

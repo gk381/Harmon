@@ -44,6 +44,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,14 +120,15 @@ fun openItem(item: MusicItem, nav: Nav, player: PlayerConnection, source: String
 fun HomeScreen(onSearch: () -> Unit) {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
-    val account by graph.account.info.collectAsState()
-    val recentRaw by graph.library.recent(16).collectAsState(emptyList())
-    val mixesRaw by graph.mixes.mixes.collectAsState()
-    val settings by graph.settings.prefs.collectAsState()
-    val strict = settings.musicOnly
-    val recent = com.nimaa.hidara.data.model.MusicOnly.songs(recentRaw, strict)
-    val mixes = mixesRaw.map { it.copy(songs = com.nimaa.hidara.data.model.MusicOnly.songs(it.songs, strict)) }.filter { it.songs.isNotEmpty() }
-    val recommendationFeedback by graph.recommendationFeedback.state.collectAsState()
+    val account by graph.account.info.collectAsStateWithLifecycle()
+    val recentFlow = remember(graph) { graph.library.recent(16).distinctUntilChanged() }
+    val recentRaw by recentFlow.collectAsStateWithLifecycle(emptyList())
+    val mixesRaw by graph.mixes.mixes.collectAsStateWithLifecycle()
+    val strictFlow = remember(graph) { graph.settings.prefs.map { it.musicOnly }.distinctUntilChanged() }
+    val strict by strictFlow.collectAsStateWithLifecycle(graph.settings.prefs.value.musicOnly)
+    val recent = remember(recentRaw, strict) { com.nimaa.hidara.data.model.MusicOnly.songs(recentRaw, strict).distinctBy { it.id } }
+    val mixes = remember(mixesRaw, strict) { mixesRaw.map { it.copy(songs = com.nimaa.hidara.data.model.MusicOnly.songs(it.songs, strict)) }.filter { it.songs.isNotEmpty() }.distinctBy { it.id } }
+    val recommendationFeedback by graph.recommendationFeedback.state.collectAsStateWithLifecycle()
     val home = rememberLoad(account?.name to strict) { graph.intelligence.home(graph.music.home()) }
     var menuFor by remember { mutableStateOf<Song?>(null) }
     var asking by remember { mutableStateOf(false) }
@@ -135,7 +139,23 @@ fun HomeScreen(onSearch: () -> Unit) {
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(home.state) { if (home.state !is Load.Loading) refreshing = false }
 
+    val pageState = rememberLazyListState()
+    val readyShelves = (home.state as? Load.Ready)?.value
+    val shelves = remember(readyShelves, strict, recommendationFeedback.removed) {
+        com.nimaa.hidara.data.model.MusicOnly.shelves(readyShelves.orEmpty(), strict).map { shelf ->
+            shelf.copy(items = shelf.items.filterNot { it is Song && it.id in recommendationFeedback.removed }.distinctBy { it.id + it.title })
+        }.filter { it.items.isNotEmpty() }
+    }
+    val keyed = remember(shelves) {
+        val seen = HashMap<String, Int>()
+        shelves.map { shelf ->
+            val n = (seen[shelf.title] ?: 0) + 1
+            seen[shelf.title] = n
+            ("shelf:${shelf.title.length}:${shelf.title}:$n") to shelf
+        }
+    }
     TabPage(
+        state = pageState,
         title = greeting(account?.name),
         refreshing = refreshing,
         onRefresh = {
@@ -184,9 +204,6 @@ fun HomeScreen(onSearch: () -> Unit) {
                 ErrorState(state.message, home.retry)
             }
             is Load.Ready -> {
-                val shelves = com.nimaa.hidara.data.model.MusicOnly.shelves(state.value, strict).map { shelf ->
-                    shelf.copy(items = shelf.items.filterNot { it is Song && it.id in recommendationFeedback.removed })
-                }.filter { it.items.isNotEmpty() }
                 if (shelves.isEmpty() && recent.isEmpty()) {
                     item {
                         EmptyState(
@@ -194,15 +211,6 @@ fun HomeScreen(onSearch: () -> Unit) {
                             stringResource(R.string.home_empty_body),
                             Modifier.padding(horizontal = PageGutter),
                         ) { PrimaryPill(stringResource(R.string.home_empty_action), onSearch) }
-                    }
-                }
-                // YouTube Music can send two shelves with the same title; a list key must be unique
-                val keyed = shelves.let { list ->
-                    val seen = HashMap<String, Int>()
-                    list.map { shelf ->
-                        val n = (seen[shelf.title] ?: 0) + 1
-                        seen[shelf.title] = n
-                        (if (n == 1) shelf.title else shelf.title + "#" + n) to shelf
                     }
                 }
                 items(keyed, key = { it.first }) { (_, shelf) ->
@@ -250,8 +258,8 @@ private fun TopPicks(mixes: List<Mix>, onMix: (Mix) -> Unit, onNew: () -> Unit) 
     }
     val sheet = LocalPlayerSheet.current
     val row = rememberLazyListState()
-    // A new mix lands at the front; without this the row would stay on whatever was first before
-    LaunchedEffect(mixes.size) { row.scrollToItem(0) }
+    // Preserve the saved carousel position when mixes refresh.
+
     val fling = rememberSnapFlingBehavior(row, SnapPosition.Start)
     // The card nearest the start, once the row has come to rest
     val atRest by remember {
@@ -260,7 +268,7 @@ private fun TopPicks(mixes: List<Mix>, onMix: (Mix) -> Unit, onNew: () -> Unit) 
             else row.layoutInfo.visibleItemsInfo.minByOrNull { abs(it.offset) }?.index ?: 0
         }
     }
-    val playerClosed by remember { derivedStateOf { (sheet?.offset ?: 1f) > 0.99f } }
+    val playerClosed by remember(sheet) { derivedStateOf { (sheet?.offset ?: 1f) > 0.99f } }
     BoxWithConstraints {
         val width = (maxWidth - PageGutter * 2) * 0.74f
         val step = with(LocalDensity.current) { (width + 12.dp).toPx() }
@@ -291,13 +299,14 @@ private fun TopPicks(mixes: List<Mix>, onMix: (Mix) -> Unit, onNew: () -> Unit) 
 @Composable
 private fun PickCard(mix: Mix, modifier: Modifier, active: Boolean, distance: () -> Float, onClick: () -> Unit) {
     val graph = LocalContext.current.graph
-    val prefs by graph.settings.prefs.collectAsState()
-    val cover = mix.songs.firstNotNullOfOrNull { it.thumbnail }
+    val movingFlow = remember(graph) { graph.settings.prefs.map { it.moving }.distinctUntilChanged() }
+    val moving by movingFlow.collectAsStateWithLifecycle(graph.settings.prefs.value.moving)
+    val cover = remember(mix.songs) { mix.songs.firstNotNullOfOrNull { it.thumbnail } }
     val colors = rememberCoverColors(cover)
     // Asked for once the card first comes to rest, then kept
     var clip by remember(mix.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(mix.id, active, prefs.moving) {
-        if (active && prefs.moving && clip == null) clip = motionFor(mix, graph.motion)
+    LaunchedEffect(mix.id, active, moving) {
+        if (active && moving && clip == null) clip = motionFor(mix, graph.motion)
     }
     Box(
         modifier
@@ -410,7 +419,7 @@ private fun QuickPicks(shelf: Shelf, onPlay: (Song) -> Unit, onMore: (Song) -> U
                 contentPadding = PaddingValues(horizontal = PageGutter),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(shelf.items.filterIsInstance<Song>(), key = { it.id }) { song ->
+                items(shelf.items.filterIsInstance<Song>().distinctBy { it.id }, key = { it.id }) { song ->
                     Box(Modifier.width(width).height(62.dp).combinedClickable(onClick = { onPlay(song) }, onLongClick = { onMore(song) })) {
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                             Cover(song.thumbnail, Modifier.size(48.dp))

@@ -112,7 +112,7 @@ fun SoundControls(scroll: Boolean = true) {
     val fx = FxSettings.decode(prefs.fx)
     fun change(next: FxSettings) = graph.settings.update { copy(fx = next.encode(), fxPreset = "Custom", fxOn = true) }
     fun set(change: Prefs.() -> Prefs) = graph.settings.update(change)
-    var page by rememberSaveable { mutableIntStateOf(if (fx.orbit > 0f || prefs.fxPreset == FxPreset.EightD.label) PAGE_8D else PAGE_TUNE) }
+    var page by rememberSaveable { mutableIntStateOf(if (fx.orbit > 0f || prefs.fxPreset == FxPreset.Spatial.label) PAGE_8D else PAGE_TUNE) }
 
     Column(if (scroll) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
         // Title, what's on, and the one switch for all of it
@@ -143,7 +143,7 @@ fun SoundControls(scroll: Boolean = true) {
                 val selected = prefs.fxOn && prefs.fxPreset == preset.label
                 Pill(preset.label, selected) {
                     set { copy(fx = preset.settings.encode(), fxPreset = preset.label, fxOn = true) }
-                    if (preset == FxPreset.EightD) page = PAGE_8D
+                    if (preset == FxPreset.Spatial) page = PAGE_8D
                 }
             }
         }
@@ -154,7 +154,7 @@ fun SoundControls(scroll: Boolean = true) {
         AnimatedContent(page, modifier = if (scroll) Modifier.weight(1f) else Modifier, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) }, label = "page") { shown ->
             Column(body.padding(horizontal = 20.dp).alpha(if (prefs.fxOn) 1f else 0.5f)) {
                 when (shown) {
-                    PAGE_8D -> EightD(fx, ::change)
+                    PAGE_8D -> Spatial(fx, ::change)
                     PAGE_TUNE -> Tune(fx, prefs.widen, ::change) { w -> set { copy(widen = w) } }
                     else -> Equalizer(fx, ::change)
                 }
@@ -164,7 +164,7 @@ fun SoundControls(scroll: Boolean = true) {
 }
 
 @Composable
-private fun EightD(fx: FxSettings, change: (FxSettings) -> Unit) {
+private fun Spatial(fx: FxSettings, change: (FxSettings) -> Unit) {
     OrbitDial(fx, Modifier.fillMaxWidth().height(208.dp).padding(vertical = 8.dp)) {
         // A tap on the dial switches 8D on or off
         change(fx.copy(orbit = if (fx.orbit > 0f) 0f else 1f))

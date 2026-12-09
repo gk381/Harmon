@@ -127,6 +127,12 @@ class PlaybackService : MediaSessionService() {
 
 
     private val prefs: Prefs get() = graph.settings.prefs.value
+    private fun pure(p: Prefs) = p.fidelityMode == com.nimaa.hidara.data.FidelityMode.Pure
+    private fun floatPath(p: Prefs) = when (p.fidelityMode) {
+        com.nimaa.hidara.data.FidelityMode.Pure, com.nimaa.hidara.data.FidelityMode.HiFi -> true
+        com.nimaa.hidara.data.FidelityMode.Spatial -> false
+        else -> p.hiResOutput && !p.fxOn && !p.skipSilence
+    }
 
     /**
      * The player. [hiRes] turns on float output: decoders hand over full-resolution samples and
@@ -171,6 +177,11 @@ class PlaybackService : MediaSessionService() {
             lane.player.removeListener(listener)
             lane.player.removeAnalyticsListener(formats)
         }
+        inputFormat = null
+        outputRate = null
+        outputEncoding = null
+        decoderName = null
+        PlayerHub.signalPath.value = "Waiting for audio format"
         lane = next
         next.player.addListener(listener)
         next.player.addAnalyticsListener(formats)
@@ -206,7 +217,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        adopt(buildLane(prefs.hiResOutput))
+        adopt(buildLane(floatPath(prefs)))
         if (audioSession != C.AUDIO_SESSION_ID_UNSET) effects = AudioEffects(this, audioSession).also { it.apply(prefs) }
         // Headphones in or out, Bluetooth on or off: the system effects start again on the new route
         getSystemService(android.media.AudioManager::class.java)?.registerAudioDeviceCallback(routes, null)
@@ -242,7 +253,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch {
-            graph.settings.prefs.map { it.hiResOutput }.distinctUntilChanged().drop(1).collect(::rebuildPlayer)
+            graph.settings.prefs.map { floatPath(it) }.distinctUntilChanged().collect { if (lane.hiRes != it) rebuildPlayer(it) }
         }
         scope.launch { PlayerHub.sleepAtSongEnd.collectLatest { player.pauseAtEndOfMediaItems = it } }
         // hidara gone from the screen while paused: the notification can be swiped away at once
@@ -267,6 +278,8 @@ class PlaybackService : MediaSessionService() {
         super.onUpdateNotificationAsync(session, startInForegroundRequired && (player.playWhenReady || com.nimaa.hidara.HidaraApp.visible.value))
 
     override fun onDestroy() {
+        usbFidelity.clear()
+        PlayerHub.signalPath.value = "No active playback"
         current = null
         playing = false
         finishListen()
@@ -443,12 +456,19 @@ class PlaybackService : MediaSessionService() {
 
     @Volatile private var liked: Set<String> = emptySet()
 
+    private val usbFidelity by lazy { UsbFidelity(this) }
+    private var decoderName: String? = null
     private var inputFormat: androidx.media3.common.Format? = null
     private var outputEncoding: Int? = null
     private var outputRate: Int? = null
 
     /** The decoder's input and the speaker's output, for the quality badge. */
     private val formats = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+        override fun onAudioDecoderInitialized(eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+            decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+            this@PlaybackService.decoderName = decoderName
+            publishQuality()
+        }
         override fun onAudioInputFormatChanged(
             eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
             format: androidx.media3.common.Format,
@@ -470,6 +490,16 @@ class PlaybackService : MediaSessionService() {
 
     private fun publishQuality() {
         val input = inputFormat ?: return
+        val usb = if (pure(prefs) && input.sampleRate > 0 && input.channelCount > 0)
+            usbFidelity.request(input.sampleRate, input.channelCount, AudioQuality.bitsOf(input.pcmEncoding))
+        else { usbFidelity.clear(); "Pure mode required" }
+        PlayerHub.signalPath.value = buildString {
+            append("Source: ${input.sampleMimeType ?: "Unknown"} · ${input.sampleRate.takeIf { it > 0 } ?: "Unknown"} Hz")
+            append("\nDecoder: ${decoderName ?: "Not reported"}")
+            append("\nAudioTrack: ${outputRate ?: "Unknown"} Hz · encoding ${outputEncoding ?: "Unknown"}")
+            append("\nRate conversion: " + if (outputRate == null || input.sampleRate <= 0) "Unknown" else if (outputRate == input.sampleRate) "None observed before AudioTrack" else "Detected before AudioTrack")
+            append("\nUSB: $usb\nPhysical DAC output: unverified")
+        }
         val id = player.currentMediaItem?.mediaId
         PlayerHub.quality.value = AudioQuality.of(
             input, outputEncoding, outputRate,
@@ -586,13 +616,13 @@ class PlaybackService : MediaSessionService() {
         while (scope.isActive) {
             delay(if (prefs.fadeSeconds > 0 || tail != null) 50 else 400)
             if (tail != null) fadeTail()
-            if (tail == null && prefs.fadeSeconds > 0 && prefs.transition != Transition.Fade) maybeMix()
+            if (!pure(prefs) && tail == null && prefs.fadeSeconds > 0 && prefs.transition != Transition.Fade) maybeMix()
             if (player.isPlaying || fadeGain != 1f) fade()
         }
     }
 
     private fun fade() {
-        val fadeMs = prefs.fadeSeconds * 1000L
+        val fadeMs = if (pure(prefs)) 0L else prefs.fadeSeconds * 1000L
         val duration = player.duration
         fadeGain = if (mixedIn) {
             // Coming in under the last song: the equal-power rise, over the mix's own length
@@ -717,22 +747,35 @@ class PlaybackService : MediaSessionService() {
 
     /** The sound effects: hidara's own chain, Sonic's speed and pitch, Android's widening. */
     private fun applyEffects(p: Prefs) {
-        val settings = if (p.fxOn) FxSettings.decode(p.fx) else FxSettings.FLAT
+        val settings = when {
+            pure(p) || p.fidelityMode == com.nimaa.hidara.data.FidelityMode.HiFi -> FxSettings.FLAT
+            p.fidelityMode == com.nimaa.hidara.data.FidelityMode.Spatial -> (if (p.fxOn) FxSettings.decode(p.fx) else FxSettings.FLAT).let { if (it.orbit > 0f) it else it.copy(orbit = 0.75f) }
+            p.fxOn -> FxSettings.decode(p.fx)
+            else -> FxSettings.FLAT
+        }
+        if (pure(p)) { endTail(); mixedIn = false; fadeGain = 1f; applyVolume() }
         fxSettings = settings
         listOfNotNull(lane, tail, spare).forEach { it.fx.settings = settings }
         player.playbackParameters = PlaybackParameters(settings.playbackSpeed, settings.playbackPitch)
-        if (player.skipSilenceEnabled != p.skipSilence) player.skipSilenceEnabled = p.skipSilence
+        val skip = p.skipSilence && !pure(p) && !floatPath(p)
+        if (player.skipSilenceEnabled != skip) player.skipSilenceEnabled = skip
         effects?.apply(p)
+        if (!pure(p)) usbFidelity.clear()
+        publishQuality()
     }
 
 
     private val routes = object : android.media.AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>) {
             effects?.rerouted()
+            usbFidelity.clear()
+            publishQuality()
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>) {
             effects?.rerouted()
+            usbFidelity.clear()
+            publishQuality()
         }
     }
 

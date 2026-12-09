@@ -2,14 +2,11 @@ package com.nimaa.hidara.ui.settings
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import kotlin.math.min
 
 // Same critically damped spring as PlayerSheetState (mini player -> Now Playing).
 internal val SettingsZoomSpring = spring<Float>(dampingRatio = 1f, stiffness = Spring.StiffnessLow)
@@ -31,18 +28,26 @@ internal fun zoomBounds(origin: Rect, progress: Float): Rect {
     return Rect(origin.left * (1f - p), origin.top * (1f - p), origin.right + (1f - origin.right) * p, origin.bottom + (1f - origin.bottom) * p)
 }
 
-/** Only layer properties change per frame; the scrolling destination keeps its full-size layout. */
+/** Reveal a full-size destination through a moving rounded viewport, without scaling text. */
 internal fun Modifier.settingsZoom(origin: Rect, progress: () -> Float): Modifier = graphicsLayer {
     val p = progress().coerceIn(0f, 1f)
     val rect = zoomBounds(origin, p)
-    transformOrigin = TransformOrigin(0f, 0f)
-    scaleX = rect.width
-    scaleY = rect.height
-    translationX = rect.left * size.width
-    translationY = rect.top * size.height
-    alpha = (p * 12f).coerceIn(0f, 1f)
     clip = p < 1f
-    if (clip) shape = RoundedCornerShape((25f * (1f - p) / min(rect.width, rect.height).coerceAtLeast(.02f)).dp)
+    if (clip) shape = object : androidx.compose.ui.graphics.Shape {
+        override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection, density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
+        val radius = with(density) { 18.dp.toPx() } * (1f - p)
+        return androidx.compose.ui.graphics.Outline.Rounded(androidx.compose.ui.geometry.RoundRect(
+            rect.left * size.width, rect.top * size.height,
+            rect.right * size.width, rect.bottom * size.height,
+            androidx.compose.ui.geometry.CornerRadius(radius)
+        ))
+        }
+    }
+}
+
+internal fun settingsFade(progress: Float, start: Float, end: Float): Float {
+    val t = ((progress - start) / (end - start)).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
 }
 
 /** Prevent taps/scroll gestures on moving layers or on the exposed dashboard. */
@@ -52,13 +57,9 @@ internal fun Modifier.blockSettingsTouches(): Modifier = pointerInput(Unit) {
     }
 }
 
-/** Counteract the changing surface aspect ratio, so text and icons remain undistorted. */
+/** Full-size page slides into place while its surface expands from the tapped row. */
 internal fun Modifier.settingsZoomContent(origin: Rect, progress: () -> Float): Modifier = graphicsLayer {
     val p = progress().coerceIn(0f, 1f)
-    val rect = zoomBounds(origin, p)
-    val uniform = min(rect.width, rect.height)
-    scaleX = uniform / rect.width
-    scaleY = uniform / rect.height
-    transformOrigin = TransformOrigin(.5f, .5f)
-    alpha = ((p - .20f) / .58f).coerceIn(0f, 1f)
+    translationY = origin.top * size.height * (1f - p)
+    alpha = settingsFade(p, .12f, .52f)
 }

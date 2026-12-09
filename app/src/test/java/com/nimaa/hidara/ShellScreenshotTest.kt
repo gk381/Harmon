@@ -86,7 +86,7 @@ class ShellScreenshotTest {
             }
         }
         // The 8D preset turns it on and opens its page
-        compose.onAllNodesWithText("8D").onFirst().performClick()
+        compose.onAllNodesWithText("Spatial").onFirst().performClick()
         compose.mainClock.advanceTimeBy(500)
         shot("6-sound-8d")
         compose.onNodeWithText("Tune").performClick()

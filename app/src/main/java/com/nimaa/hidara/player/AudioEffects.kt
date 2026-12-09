@@ -25,7 +25,7 @@ class AudioEffects(context: Context, private val sessionId: Int) {
     private var widenPercent = 0
 
     fun apply(prefs: Prefs) {
-        widenPercent = prefs.widen
+        widenPercent = if (prefs.fidelityMode == com.nimaa.hidara.data.FidelityMode.Pure || prefs.fidelityMode == com.nimaa.hidara.data.FidelityMode.HiFi) 0 else prefs.widen
         refresh()
     }
 

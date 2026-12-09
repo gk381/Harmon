@@ -304,10 +304,10 @@
     <string name="fx_bass">Bass boost</string>
     <string name="fx_bass_value">+%1$s dB</string>
     <string name="fx_drive">Drive</string>
-    <string name="fx_tab_8d">8D</string>
+    <string name="fx_tab_8d">Spatial</string>
     <string name="fx_tab_tune">Tune</string>
     <string name="fx_tab_eq">Equalizer</string>
-    <string name="fx_8d">8D</string>
+    <string name="fx_8d">Spatial</string>
     <string name="fx_8d_speed">Speed of the turn</string>
     <string name="fx_8d_turn">%1$s s a turn</string>
     <string name="fx_8d_path">Path</string>
@@ -320,10 +320,10 @@
     <string name="fx_8d_bass">Bass in the middle</string>
     <string name="fx_8d_bass_hint">The beat keeps its weight while the rest moves</string>
     <string name="fx_8d_reverse">Turn the other way</string>
-    <string name="fx_8d_headphones">Made for headphones. Tap the circle to turn 8D on or off.</string>
-    <string name="fx_8d_dial">Where the sound is around your head. Tap to turn 8D on or off.</string>
+    <string name="fx_8d_headphones">Made for headphones. Tap the circle to turn Spatial on or off.</string>
+    <string name="fx_8d_dial">Where the sound is around your head. Tap to turn Spatial on or off.</string>
     <string name="fx_eq_hint">Drag a band up or down. Double-tap it to set it back to 0.</string>    <string name="set_hires">Hi-res output</string>
-    <string name="set_hires_body">24-bit FLAC, ALAC and WAV files play at full resolution, also to a USB DAC. Speed, pitch and skipping silence are off while it\'s on.</string>
+    <string name="set_hires_body">Prefer float PCM when effects are off in Adaptive mode. Android or the output device may resample.</string>
     <string name="fx_widen">Stereo width</string>
     <string name="fx_percent">%1$d%%</string>
     <string name="fx_chip">Effects</string>

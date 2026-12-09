@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 else -> false
             }
             val accent = prefs.accentColor.takeIf { it != 0 }?.let { androidx.compose.ui.graphics.Color(it) }
-            val colors = remember(light, accent) { if (light) HidaraColors.light(accent) else HidaraColors.dark(accent) }
+            val colors = remember(light, accent, prefs.pinkMode) { if (prefs.pinkMode) HidaraColors.pink(light) else if (light) HidaraColors.light(accent) else HidaraColors.dark(accent) }
             // Status and navigation bar icons: dark on the light pages
             LaunchedEffect(light, showIntro) {
                 val style = if (light && !showIntro) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)

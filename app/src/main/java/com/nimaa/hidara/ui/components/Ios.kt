@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -256,7 +257,7 @@ fun GroupedSection(
                 modifier = Modifier.padding(start = 16.dp, bottom = 7.dp),
             )
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(hidara.bg1), content = content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (readable) 22.dp else 12.dp)).background(hidara.bg1).then(if (readable) Modifier.border(1.dp, hidara.line, RoundedCornerShape(22.dp)) else Modifier), content = content)
         footer?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = if (readable) hidara.fg1 else hidara.fg2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp))
         }
@@ -297,7 +298,7 @@ fun GroupRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                IconSquare(icon, iconColor)
+                IconSquare(icon, if (readable && hidara.isPink) hidara.accent else iconColor)
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f)) {

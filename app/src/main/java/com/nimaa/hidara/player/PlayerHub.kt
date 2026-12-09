@@ -31,6 +31,7 @@ object PlayerHub {
     val problemCanRetry = MutableStateFlow(false)
 
     /** The format really playing, for the quality badge; null until audio starts. */
+    val signalPath = MutableStateFlow("No active playback")
     val quality = MutableStateFlow<AudioQuality?>(null)
 
 }

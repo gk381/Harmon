@@ -50,7 +50,7 @@ private fun Pressable(size: Dp, label: String, onClick: () -> Unit, content: @Co
     val dip by animateFloatAsState(if (pressed) 0.84f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "dip")
     val disc by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 90 else 420), label = "disc")
     Box(
-        Modifier.size(size * 2f).clickable(interaction, null, onClickLabel = label) {
+        Modifier.size(size * 2f).playerGlass(CircleShape).clickable(interaction, null, onClickLabel = label) {
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
             onClick()
         },

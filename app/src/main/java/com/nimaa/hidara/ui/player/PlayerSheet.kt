@@ -14,6 +14,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Rect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 /**
  * Where Now Playing stands, and how it moves. [offset] is how far it is pulled
@@ -39,14 +40,18 @@ class PlayerSheetState internal constructor(private val scope: CoroutineScope) {
     /** Screen height in pixels, set by the sheet as it's laid out. */
     var height = 1f
 
+    private var motionJob: Job? = null
+
     fun open() {
         target = 0f
-        scope.launch { position.animateTo(0f, Motion) }
+        motionJob?.cancel()
+        motionJob = scope.launch { position.animateTo(0f, Motion) }
     }
 
     fun close() {
         target = 1f
-        scope.launch { position.animateTo(1f, Motion) }
+        motionJob?.cancel()
+        motionJob = scope.launch { position.animateTo(1f, Motion) }
     }
 
     /**
@@ -59,7 +64,9 @@ class PlayerSheetState internal constructor(private val scope: CoroutineScope) {
 
     /** A finger moved it by [dy] pixels (down is positive). */
     fun dragBy(dy: Float) {
-        scope.launch { position.snapTo((position.value + dy / height).coerceIn(0f, 1f)) }
+        motionJob?.cancel()
+        val next = (position.value + dy / height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        motionJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { position.snapTo(next) }
     }
 
     /** The finger let go at [velocity] pixels a second: finish toward open or closed. */
@@ -69,7 +76,9 @@ class PlayerSheetState internal constructor(private val scope: CoroutineScope) {
             velocity < -900f -> false
             else -> position.value > if (target == 0f) 0.22f else 0.78f
         }
-        if (shut) close() else open()
+        target = if (shut) 1f else 0f
+        motionJob?.cancel()
+        motionJob = scope.launch { position.animateTo(target, Motion, initialVelocity = (velocity / height.coerceAtLeast(1f)).coerceIn(-5f, 5f)) }
     }
 
     private companion object {

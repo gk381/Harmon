@@ -493,7 +493,7 @@ fun NowPlaying(song: Song, sheet: PlayerSheetState) {
                 exit = fadeOut(tween(140)) + shrinkVertically(tween(420, easing = FastOutSlowInEasing)),
             ) {
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().playerGlass(RoundedCornerShape(32.dp)).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
@@ -563,7 +563,7 @@ private fun lerpRect(a: Rect, b: Rect, t: Float) = Rect(
 )
 
 /** Seek bar, transport, volume and toggles, for the panels to leave room for. */
-private val DeckHeight = 236.dp
+private val DeckHeight = 190.dp
 
 /**
  * The cover in the player. Crossfades between songs; across the top it melts
@@ -716,6 +716,8 @@ private fun Deck(
     val prefs by graph.settings.prefs.collectAsState()
     var effects by remember { mutableStateOf(false) }
     if (effects) SoundSheet(onDismiss = { effects = false })
+    val shuffle by player.shuffle.collectAsState()
+    val repeat by player.repeat.collectAsState()
     val now = rememberPosition(250)
     val song by player.current.collectAsState()
     var bestPart by remember { mutableStateOf<Long?>(null) }
@@ -745,18 +747,23 @@ private fun Deck(
             },
         )
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 2.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SkipButton(false, 34.dp, stringResource(R.string.previous)) { player.previous(); onTouch() }
-            PlayPauseButton(playing, 46.dp, stringResource(if (playing) R.string.pause else R.string.play), { player.toggle(); onTouch() }, busy = buffering)
-            SkipButton(true, 34.dp, stringResource(R.string.next)) { player.next(); onTouch() }
+            PlayerToggle(R.drawable.ph_shuffle, stringResource(R.string.shuffle), shuffle, { player.toggleShuffle(); onTouch() }, size = 34.dp)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                SkipButton(false, 26.dp, stringResource(R.string.previous)) { player.previous(); onTouch() }
+            }
+            PlayPauseButton(playing, 34.dp, stringResource(if (playing) R.string.pause else R.string.play), { player.toggle(); onTouch() }, busy = buffering)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                SkipButton(true, 26.dp, stringResource(R.string.next)) { player.next(); onTouch() }
+            }
+            PlayerToggle(if (repeat == androidx.media3.common.Player.REPEAT_MODE_ONE) R.drawable.ph_repeat_once else R.drawable.ph_repeat, stringResource(R.string.repeat), repeat != androidx.media3.common.Player.REPEAT_MODE_OFF, { player.cycleRepeat(); onTouch() }, size = 34.dp)
         }
-        VolumeRow(Modifier.padding(horizontal = 4.dp))
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp, start = 18.dp, end = 18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 12.dp).playerGlass(CircleShape).padding(horizontal = 14.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerToggle(R.drawable.ph_quotes_fill, stringResource(R.string.lyrics), mode == PlayerMode.Lyrics, { onMode(PlayerMode.Lyrics) })
@@ -819,7 +826,7 @@ private fun LikeButton(song: Song, isLiked: Boolean) {
 @Composable
 private fun CircleButton(icon: Int, label: String, filled: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(34.dp).clip(CircleShape).background(if (filled) Color.White.copy(alpha = 0.3f) else Ink.ghost).bounceClick(scale = 0.86f, onClick = onClick),
+        Modifier.size(40.dp).playerGlass(CircleShape).background(if (filled) Color.White.copy(alpha = 0.18f) else Color.Transparent).bounceClick(scale = 0.86f, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(painterResource(icon), label, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -891,3 +898,8 @@ private fun QualityBadge() {
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
+
+internal fun Modifier.playerGlass(shape: androidx.compose.ui.graphics.Shape): Modifier = this
+    .clip(shape)
+    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.19f), Color.White.copy(alpha = 0.08f))))
+    .border(0.8.dp, Color.White.copy(alpha = 0.26f), shape)

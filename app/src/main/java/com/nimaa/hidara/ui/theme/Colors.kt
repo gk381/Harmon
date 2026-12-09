@@ -37,6 +37,7 @@ data class HidaraColors(
     val fg3: Color = Color(0x4DEBEBF5),
     /** The light appearance: white pages, black type. */
     val isLight: Boolean = false,
+    val isPink: Boolean = false,
 ) {
     companion object {
         /** Kept for the old setting; the page is already true black. */
@@ -79,6 +80,16 @@ data class HidaraColors(
                 isLight = true,
             )
         }
+
+        fun pink(light: Boolean): HidaraColors = if (light) HidaraColors.light(Color(0xFFB51E65)).copy(
+            bg0 = Color(0xFFFFF0F6), bg1 = Color(0xFFFFF8FB), bg2 = Color(0xFFF8DCE9), bg3 = Color(0xFFEBC0D4),
+            fg0 = Color(0xFF39172A), fg1 = Color(0xFF70435B), fg2 = Color(0xFF82536A), line = Color(0xFFE5B7CD),
+            accent2 = Color(0xFFDA528D), isPink = true,
+        ) else dark(Color(0xFFFF82B8)).copy(
+            bg0 = Color(0xFF180D16), bg1 = Color(0xFF2B1725), bg2 = Color(0xFF422437), bg3 = Color(0xFF60344D),
+            fg0 = Color(0xFFFFEDF5), fg1 = Color(0xFFE3B9CE), fg2 = Color(0xFFC99BB3), line = Color(0xFF593247),
+            accent2 = Color(0xFFF6B1D2), isPink = true,
+        )
 
         private fun hsl(c: Color): FloatArray = FloatArray(3).also { androidx.core.graphics.ColorUtils.colorToHSL(c.toArgbInt(), it) }
 

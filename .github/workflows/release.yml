@@ -1,84 +1,33 @@
 name: Publish signed Harmon update
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: harmon-production-release
   cancel-in-progress: false
-
 jobs:
   release:
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
-
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
-      - name: Configure Android SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDK_MANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
-
-          if [ ! -x "$SDK_MANAGER" ]; then
-            SDK_MANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          fi
-
-          test -x "$SDK_MANAGER"
-
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "SDK_MANAGER=$SDK_MANAGER" >> "$GITHUB_ENV"
-          dirname "$SDK_MANAGER" >> "$GITHUB_PATH"
-
-          "$SDK_MANAGER" --version
-
       - name: Read release version
         id: meta
         run: python3 tools/release_feed.py --metadata >> "$GITHUB_OUTPUT"
-
       - name: Install Android platform and build tools
         env:
           SDK: ${{ steps.meta.outputs.sdk }}
-        shell: bash
         run: |
-          set -euo pipefail
-
-          set +o pipefail
-          yes | "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --licenses
-          set -o pipefail
-
-          SDK="${SDK%.0}"
-
-          PACKAGES="$("$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --list)"
-
-          if printf '%s\n' "$PACKAGES" | grep -F "platforms;android-$SDK.0" > /dev/null; then
-            PLATFORM="platforms;android-$SDK.0"
-          elif printf '%s\n' "$PACKAGES" | grep -F "platforms;android-$SDK " > /dev/null; then
-            PLATFORM="platforms;android-$SDK"
-          else
-            echo "::error::Required Android SDK $SDK is unavailable."
-            exit 1
-          fi
-
-          "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" "$PLATFORM" "build-tools;36.0.0" "platform-tools"
-
+          sdkmanager "platforms;android-$SDK" "build-tools;36.0.0"
       - name: Build signed release
         env:
           HARMON_UPDATE_REPO: ${{ github.repository }}
@@ -88,22 +37,16 @@ jobs:
           HARMON_KEY_PASSWORD: ${{ secrets.HARMON_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-
           test -n "$HARMON_KEYSTORE_BASE64"
           test -n "$HARMON_KEYSTORE_PASSWORD"
           test -n "$HARMON_KEY_ALIAS"
           test -n "$HARMON_KEY_PASSWORD"
-
           export HARMON_KEYSTORE="$RUNNER_TEMP/harmon-release.jks"
           trap 'rm -f "$HARMON_KEYSTORE"' EXIT
           umask 077
-
           printf '%s' "$HARMON_KEYSTORE_BASE64" | base64 --decode > "$HARMON_KEYSTORE"
-
           bash gradlew --no-daemon -PharmonPublish=true :app:testWebDebugUnitTest :app:assembleWebRelease
-
           python3 tools/release_feed.py --repo "$HARMON_UPDATE_REPO" --apk app/build/outputs/apk/web/release/app-web-release.apk --build-tools "$ANDROID_HOME/build-tools/36.0.0"
-
       - name: Validate and publish complete release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -111,9 +54,7 @@ jobs:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-
           python3 tools/check_release.py
-
+          # Draft first: users cannot see a feed until both APK and manifest are uploaded.
           gh release create "v$VERSION" "dist/Harmon-$VERSION.apk" dist/android.json --draft --target "$GITHUB_SHA" --title "Harmon $VERSION Beta" --notes-file dist/release-notes.md
-
           gh release edit "v$VERSION" --draft=false --latest

@@ -14,19 +14,21 @@ internal val LocalReadableSettings = staticCompositionLocalOf { false }
 @Composable
 internal fun ReadableSettings(content: @Composable () -> Unit) {
     val base = MaterialTheme.typography
-    val type = remember(base) {
+    val width = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val factor = (width / 390f).coerceIn(.92f, 1.10f)
+    val type = remember(base, factor) {
         base.copy(
-            displayLarge = base.displayLarge.copy(fontSize = 36.sp, lineHeight = 43.sp),
-            headlineSmall = base.headlineSmall.copy(fontSize = 23.sp, lineHeight = 29.sp),
-            titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp),
-            titleMedium = base.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp),
-            titleSmall = base.titleSmall.copy(fontSize = 18.sp, lineHeight = 24.sp),
-            bodyLarge = base.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium),
-            bodyMedium = base.bodyMedium.copy(fontSize = 17.sp, lineHeight = 24.sp),
-            bodySmall = base.bodySmall.copy(fontSize = 16.sp, lineHeight = 23.sp),
-            labelLarge = base.labelLarge.copy(fontSize = 17.sp, lineHeight = 23.sp),
-            labelMedium = base.labelMedium.copy(fontSize = 15.sp, lineHeight = 21.sp),
-            labelSmall = base.labelSmall.copy(fontSize = 15.sp, lineHeight = 21.sp),
+            displayLarge = base.displayLarge.copy(fontSize = (36 * factor).sp, lineHeight = (43 * factor).sp),
+            headlineSmall = base.headlineSmall.copy(fontSize = (23 * factor).sp, lineHeight = (29 * factor).sp),
+            titleLarge = base.titleLarge.copy(fontSize = (22 * factor).sp, lineHeight = (28 * factor).sp),
+            titleMedium = base.titleMedium.copy(fontSize = (16 * factor).sp, lineHeight = (25 * factor).sp),
+            titleSmall = base.titleSmall.copy(fontSize = (16 * factor).sp, lineHeight = (24 * factor).sp),
+            bodyLarge = base.bodyLarge.copy(fontSize = (16 * factor).sp, lineHeight = (26 * factor).sp, fontWeight = FontWeight.Medium),
+            bodyMedium = base.bodyMedium.copy(fontSize = (15 * factor).sp, lineHeight = (24 * factor).sp),
+            bodySmall = base.bodySmall.copy(fontSize = (14 * factor).sp, lineHeight = (20 * factor).sp),
+            labelLarge = base.labelLarge.copy(fontSize = (15 * factor).sp, lineHeight = (23 * factor).sp),
+            labelMedium = base.labelMedium.copy(fontSize = (15 * factor).sp, lineHeight = (21 * factor).sp),
+            labelSmall = base.labelSmall.copy(fontSize = (15 * factor).sp, lineHeight = (21 * factor).sp),
         )
     }
     CompositionLocalProvider(LocalReadableSettings provides true) {

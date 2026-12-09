@@ -44,6 +44,8 @@ enum class LyricsSource(val key: String, val label: String, val wordTimed: Boole
  * [Crossfade] plays the next over the end of this one, and [AutoMix] picks the moment
  * from the music itself: when the outro fades, on a beat, and never inside an album.
  */
+enum class FidelityMode { Adaptive, Pure, HiFi, Spatial }
+
 enum class Transition { Fade, Crossfade, AutoMix }
 
 /** Everything the person can change, with the defaults a first run gets. */
@@ -69,6 +71,7 @@ data class Prefs(
     val appearance: String = "dark",
     /** The app's tint as ARGB; 0 keeps hidara's own orange. */
     val accentColor: Int = 0,
+    val pinkMode: Boolean = false,
     val ytmReportPlays: Boolean = true,
     val ytmCountElsewhere: Boolean = true,
     val ytmSyncLikes: Boolean = true,
@@ -92,6 +95,7 @@ data class Prefs(
     val skipSilence: Boolean = false,
     /** Float output: 24-bit files keep their full resolution (speed, pitch and silence skipping are off). */
     val hiResOutput: Boolean = false,
+    val fidelityMode: FidelityMode = FidelityMode.Adaptive,
     /** Play an album's moving cover in Now Playing when it has one. */
     val motionCovers: Boolean = true,
     /**
@@ -128,6 +132,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
         val coverColors = booleanPreferencesKey("cover_colors")
         val pureBlack = booleanPreferencesKey("pure_black")
         val appearance = stringPreferencesKey("appearance")
+        val pinkMode = booleanPreferencesKey("pink_mode")
         val accentColor = androidx.datastore.preferences.core.intPreferencesKey("accent_color")
         val ytmReportPlays = booleanPreferencesKey("ytm_report_plays")
         val ytmCountElsewhere = booleanPreferencesKey("ytm_count_elsewhere")
@@ -143,6 +148,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
         val playerStyle = stringPreferencesKey("player_style")
         val skipSilence = booleanPreferencesKey("skip_silence")
         val hiResOutput = booleanPreferencesKey("hires_output")
+        val fidelityMode = stringPreferencesKey("fidelity_mode")
         val motionCovers = booleanPreferencesKey("motion_covers")
         val lowEnd = booleanPreferencesKey("low_end")
         val fxHintSeen = booleanPreferencesKey("fx_hint_seen")
@@ -171,11 +177,12 @@ class Settings(private val context: Context, scope: CoroutineScope) {
             pureBlack = p[K.pureBlack] ?: d.pureBlack,
             appearance = p[K.appearance] ?: d.appearance,
             accentColor = p[K.accentColor] ?: d.accentColor,
+            pinkMode = p[K.pinkMode] ?: d.pinkMode,
             ytmReportPlays = p[K.ytmReportPlays] ?: d.ytmReportPlays,
             ytmCountElsewhere = p[K.ytmCountElsewhere] ?: d.ytmCountElsewhere,
             ytmSyncLikes = p[K.ytmSyncLikes] ?: d.ytmSyncLikes,
             fxOn = p[K.fxOn] ?: d.fxOn,
-            fxPreset = (p[K.fxPreset] ?: d.fxPreset).let { if (it == "Spatial") "8D" else it },
+            fxPreset = (p[K.fxPreset] ?: d.fxPreset).let { if (it == "8D") "Spatial" else it },
             fx = p[K.fx] ?: d.fx,
             widen = p[K.widen] ?: d.widen,
             onboarded = p[K.onboarded] ?: d.onboarded,
@@ -185,6 +192,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
             playerStyle = p[K.playerStyle] ?: d.playerStyle,
             skipSilence = p[K.skipSilence] ?: d.skipSilence,
             hiResOutput = p[K.hiResOutput] ?: d.hiResOutput,
+            fidelityMode = p.enum(K.fidelityMode, d.fidelityMode),
             motionCovers = p[K.motionCovers] ?: d.motionCovers,
             lowEnd = p[K.lowEnd] ?: lowEndPhone,
             fxHintSeen = p[K.fxHintSeen] ?: d.fxHintSeen,
@@ -224,6 +232,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
                 p[K.pureBlack] = next.pureBlack
                 p[K.appearance] = next.appearance
                 p[K.accentColor] = next.accentColor
+                p[K.pinkMode] = next.pinkMode
                 p[K.ytmReportPlays] = next.ytmReportPlays
                 p[K.ytmCountElsewhere] = next.ytmCountElsewhere
                 p[K.ytmSyncLikes] = next.ytmSyncLikes
@@ -238,6 +247,7 @@ class Settings(private val context: Context, scope: CoroutineScope) {
                 p[K.playerStyle] = next.playerStyle
                 p[K.skipSilence] = next.skipSilence
                 p[K.hiResOutput] = next.hiResOutput
+                p[K.fidelityMode] = next.fidelityMode.name
                 p[K.motionCovers] = next.motionCovers
                 p[K.lowEnd] = next.lowEnd
                 p[K.fxHintSeen] = next.fxHintSeen

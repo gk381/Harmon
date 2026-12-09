@@ -182,7 +182,7 @@ private fun SettingsContent() {
     var closing by remember { mutableStateOf(false) }
     val zoom = remember { Animatable(if (section.isEmpty()) 0f else 1f) }
     val moving by remember { derivedStateOf { zoom.value < 1f || zoom.isRunning } }
-    val showFace by remember { derivedStateOf { zoom.value < .40f } }
+    val showFace by remember { derivedStateOf { zoom.value < .52f } }
     val closeSection: () -> Unit = { closing = true }
     LaunchedEffect(section, closing, selected?.id) {
         if (selected == null) {
@@ -196,7 +196,16 @@ private fun SettingsContent() {
             closing = false
         } else zoom.animateTo(1f, SettingsZoomSpring)
     }
-    BackHandler(enabled = selected != null, onBack = closeSection)
+    androidx.activity.compose.PredictiveBackHandler(enabled = selected != null && !closing) { events ->
+        try {
+            events.collect { zoom.snapTo((1f - it.progress * .4f).coerceIn(.6f, 1f)) }
+            closeSection()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            scope.launch { zoom.animateTo(1f, SettingsZoomSpring) }
+            throw e
+        }
+    }
+    BackHandler(enabled = selected != null && closing) { }
     Box(Modifier.fillMaxSize().onGloballyPositioned { rootBounds = it.boundsInRoot() }) {
         // Keep the dashboard and its scroll position mounted for the reverse zoom.
         TabPage(
@@ -379,6 +388,18 @@ private fun SettingsContent() {
         // Sound
         if (section == "sound") item(key = "sound") {
             GroupedSection(header = stringResource(R.string.set_sound)) {
+                val signalPath by com.nimaa.hidara.player.PlayerHub.signalPath.collectAsState()
+                GroupRow("Audio signal path", subtitle = signalPath, icon = R.drawable.ph_waveform_fill, iconColor = Tints.green)
+                val fidelityModes = listOf(
+                    com.nimaa.hidara.data.FidelityMode.Adaptive to "Adaptive Audio",
+                    com.nimaa.hidara.data.FidelityMode.Pure to "Pure Lossless",
+                    com.nimaa.hidara.data.FidelityMode.HiFi to "Ultra Hi-Fi",
+                    com.nimaa.hidara.data.FidelityMode.Spatial to "Ultimate Spatial",
+                )
+                GroupRow("Audio fidelity", icon = R.drawable.ph_waveform_fill, iconColor = Tints.green,
+                    subtitle = "Pure / Hi-Fi prefer float output; Spatial prioritizes effects. Hardware output may resample.",
+                    value = fidelityModes.first { it.first == prefs.fidelityMode }.second, chevron = true,
+                    onClick = { choosing = "Audio fidelity" to fidelityModes.map { (mode, label) -> Choice(label, prefs.fidelityMode == mode) { set { copy(fidelityMode = mode) } } } })
                 GroupRow(stringResource(R.string.set_equalizer), icon = R.drawable.ph_equalizer_fill, iconColor = Tints.indigo, subtitle = stringResource(R.string.set_equalizer_body), chevron = true, onClick = nav::effects)
                 GroupRow(stringResource(R.string.set_hires), icon = R.drawable.ph_waveform_fill, iconColor = Tints.green, subtitle = stringResource(R.string.set_hires_body)) {
                     IosSwitch(prefs.hiResOutput, { v -> set { copy(hiResOutput = v) } })
@@ -407,7 +428,10 @@ private fun SettingsContent() {
                     value = modes.firstOrNull { it.first == prefs.appearance }?.second, chevron = true,
                     onClick = { choosing = appearanceTitle to modes.map { (v, label) -> Choice(label, prefs.appearance == v) { set { copy(appearance = v) } } } },
                 )
-                AccentRow(prefs.accentColor) { argb -> set { copy(accentColor = argb) } }
+                GroupRow("🩷 Pink mode", icon = R.drawable.ph_heart_fill, iconColor = Tints.pink) {
+                    IosSwitch(prefs.pinkMode, { v -> set { copy(pinkMode = v) } })
+                }
+                if (!prefs.pinkMode) AccentRow(prefs.accentColor) { argb -> set { copy(accentColor = argb) } }
             }
             GroupGap()
         }

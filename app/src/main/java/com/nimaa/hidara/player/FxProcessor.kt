@@ -38,6 +38,8 @@ class FxProcessor : BaseAudioProcessor() {
     private var bass: Array<Biquad> = emptyArray()
     private var reverb: Array<Reverb> = emptyArray()
     private var applied = FxSettings.FLAT
+    private var frame = DoubleArray(2)
+    private var roomFrame = DoubleArray(2)
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         val encoding = inputAudioFormat.encoding
@@ -48,10 +50,12 @@ class FxProcessor : BaseAudioProcessor() {
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         sampleRate = inputAudioFormat.sampleRate
         channels = inputAudioFormat.channelCount
+        frame = DoubleArray(channels)
+        roomFrame = DoubleArray(channels)
         eq = Array(channels) { Array(BANDS.size) { Biquad() } }
         bass = Array(channels) { Biquad() }
         reverb = Array(channels) { ch -> Reverb(sampleRate, spread = ch * 23) }
-        orbit = if (channels == 2) Orbit8D(sampleRate) else null
+        orbit = if (channels == 2) SpatialEngine(sampleRate) else null
         dirty = true
     }
 
@@ -102,8 +106,7 @@ class FxProcessor : BaseAudioProcessor() {
         val orbit = orbit
         val turning = orbit != null && (s.orbit > 0f || orbit.busy)
         orbit?.set(s)
-        val frame = DoubleArray(channels)
-        val room = DoubleArray(channels)
+        val room = roomFrame
         if (passThrough && !turning) {
             while (input.remaining() >= sampleBytes) if (float) out.putFloat(input.float) else out.putShort(input.short)
         } else {
@@ -119,6 +122,10 @@ class FxProcessor : BaseAudioProcessor() {
                 }
                 if (turning) orbit?.process(frame)
                 for (ch in 0 until channels) frame[ch] += room[ch]
+                if (turning) {
+                    val peak = frame.maxOf { kotlin.math.abs(it) }
+                    if (peak > 0.999) for (ch in frame.indices) frame[ch] *= 0.999 / peak
+                }
                 for (x in frame) {
                     if (float) {
                         out.putFloat(x.coerceIn(-1.0, 1.0).toFloat())
@@ -134,7 +141,7 @@ class FxProcessor : BaseAudioProcessor() {
     }
 
     /** 8D, made for stereo; built when the format is known. */
-    private var orbit: Orbit8D? = null
+    private var orbit: SpatialEngine? = null
 
     companion object {
         val BANDS = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
@@ -327,5 +334,5 @@ enum class FxPreset(val label: String, val settings: FxSettings) {
     Rock("Rock", FxSettings(eq = listOf(4f, 3f, 2f, 0f, -1f, -1f, 0f, 2f, 3f, 4f))),
     LoFi("Lo-fi", FxSettings(rate = 0.95f, drive = 0.12f, eq = listOf(2f, 2f, 1f, 0f, -1f, -2f, -4f, -6f, -8f, -10f))),
     Hall("Concert hall", FxSettings(reverb = 0.7f, eq = listOf(1f, 1f, 0f, 0f, 0f, 0f, 0f, 1f, 1f, 0f))),
-    EightD("8D", FxSettings(orbit = 1f, orbitHeight = 0.3f, reverb = 0.14f, eq = listOf(1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 1f))),
+    Spatial("Spatial", FxSettings(orbit = 1f, orbitHeight = 0.3f)),
 }

@@ -64,37 +64,21 @@ internal fun settingsTiles(prefs: Prefs, signedIn: Boolean, updates: Boolean): L
 
 /** Static frosted-glass backdrop: no recursive blur capture or per-tile RenderEffect. */
 @Composable
-internal fun settingsBackdrop(): Brush = if (com.nimaa.hidara.ui.theme.Lite.on) Brush.verticalGradient(listOf(hidara.bg0, hidara.bg0)) else if (hidara.isLight) Brush.verticalGradient(
-    0f to Color(0xFFE9EDF5), 0.36f to Color(0xFFF3E8DD), 0.72f to Color(0xFFE5EDF2), 1f to hidara.bg0,
-) else Brush.verticalGradient(
-    0f to Color(0xFF30271F), 0.30f to Color(0xFF24262D), 0.66f to Color(0xFF202C30), 1f to hidara.bg0,
-)
+internal fun settingsBackdrop(): Brush = Brush.verticalGradient(listOf(hidara.bg0, hidara.bg0, hidara.bg2.copy(alpha = 0.65f), hidara.bg0))
 
 /** A modular control centre: large feature, stacked pills, and asymmetric rows. */
 @Composable
 internal fun SettingsHub(tiles: List<SettingsTile>, enabled: Boolean, onOpen: (String, Rect?) -> Unit) {
-    val byId = tiles.associateBy { it.id }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            HubTile(byId.getValue("playback"), Modifier.weight(1.12f).fillMaxHeight(), TileKind.Feature, enabled, onOpen)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                HubTile(byId.getValue("sound"), Modifier.fillMaxWidth(), TileKind.Pill, enabled, onOpen)
-                HubTile(byId.getValue("appearance"), Modifier.fillMaxWidth(), TileKind.Pill, enabled, onOpen)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val groups = listOf(listOf("playback", "sound", "appearance", "look"), listOf("performance", "storage"), listOf("account", "spotify"), listOf("updates", "about"))
+        groups.forEach { ids ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(hidara.bg1)
+                .border(1.dp, hidara.line, RoundedCornerShape(22.dp)), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                ids.forEach { id -> tiles.firstOrNull { it.id == id }?.let { tile ->
+                    HubTile(tile, Modifier.fillMaxWidth(), TileKind.Pill, enabled, onOpen)
+                } }
             }
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            HubTile(byId.getValue("look"), Modifier.weight(1.30f).fillMaxHeight(), TileKind.Wide, enabled, onOpen)
-            HubTile(byId.getValue("performance"), Modifier.weight(1.15f).fillMaxHeight(), TileKind.Compact, enabled, onOpen)
-        }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            HubTile(byId.getValue("storage"), Modifier.weight(.85f).fillMaxHeight(), TileKind.Compact, enabled, onOpen)
-            HubTile(byId.getValue("account"), Modifier.weight(1.65f).fillMaxHeight(), TileKind.Wide, enabled, onOpen)
-        }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            HubTile(byId.getValue("spotify"), Modifier.weight(1f).fillMaxHeight(), TileKind.Compact, enabled, onOpen)
-            byId["updates"]?.let { HubTile(it, Modifier.weight(1.55f).fillMaxHeight(), TileKind.Wide, enabled, onOpen) }
-        }
-        HubTile(byId.getValue("about"), Modifier.fillMaxWidth(), TileKind.Pill, enabled, onOpen)
     }
 }
 
@@ -103,43 +87,35 @@ private enum class TileKind { Feature, Compact, Wide, Pill }
 @Composable
 private fun HubTile(tile: SettingsTile, modifier: Modifier, kind: TileKind, enabled: Boolean, onOpen: (String, Rect?) -> Unit, replica: Boolean = false) {
     val light = hidara.isLight
-    val shape = RoundedCornerShape(25.dp)
-    val lite = com.nimaa.hidara.ui.theme.Lite.on
+    val shape = RoundedCornerShape(18.dp)
     var bounds by remember { mutableStateOf<Rect?>(null) }
-    val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) .95f else .30f), Color.White.copy(alpha = .10f), if (light) Color(0xFF9CAABD).copy(alpha = .40f) else tile.tint.copy(alpha = .24f)))
-    val pane = Brush.verticalGradient(listOf(
-        Color.White.copy(alpha = if (light) .72f else .17f),
-        (if (light) Color(0xFFF5F7FB) else Color(0xFF15191F)).copy(alpha = if (light) .38f else .28f),
-        tile.tint.copy(alpha = if (light) .12f else .10f),
-    ))
-    val minHeight = when (kind) { TileKind.Feature -> 181.dp; TileKind.Compact, TileKind.Wide -> 112.dp; TileKind.Pill -> 86.dp }
-    val iconSize = when (kind) { TileKind.Feature -> 54.dp; TileKind.Compact -> 36.dp; TileKind.Wide -> 42.dp; TileKind.Pill -> 32.dp }
+    val minHeight = when (kind) { TileKind.Feature -> 181.dp; TileKind.Compact, TileKind.Wide -> 112.dp; TileKind.Pill -> 58.dp }
+    val iconSize = when (kind) { TileKind.Feature -> 54.dp; TileKind.Compact -> 36.dp; TileKind.Wide -> 42.dp; TileKind.Pill -> 38.dp }
     val base = modifier.heightIn(min = minHeight)
         .then(if (replica) Modifier else Modifier.onGloballyPositioned { bounds = it.boundsInRoot() })
         .clip(shape)
-        .then(if (lite) Modifier.background(hidara.bg1) else Modifier.background(pane).border(1.dp, rim, shape))
+        .background(hidara.bg1)
         .then(if (replica) Modifier else Modifier.bounceClick(enabled = enabled, scale = .97f) { onOpen(tile.id, bounds) })
-        .padding(horizontal = 10.dp, vertical = 12.dp)
+        .padding(horizontal = 14.dp, vertical = 9.dp)
     val icon: @Composable () -> Unit = {
-        Box(Modifier.size(iconSize).clip(CircleShape).background(if (light) tile.tint.copy(alpha = .42f) else Color.White.copy(alpha = .12f)), contentAlignment = Alignment.Center) {
-            Icon(painterResource(tile.glyph), null, tint = if (light) Color(0xFF25364A) else tile.tint, modifier = Modifier.size(iconSize * .58f))
+        Box(Modifier.size(iconSize).clip(CircleShape).background((if (hidara.isPink) hidara.accent else tile.tint).copy(alpha = if (light) .22f else .15f)), contentAlignment = Alignment.Center) {
+            Icon(painterResource(tile.glyph), null, tint = if (hidara.isPink) hidara.accent else if (light) hidara.fg0 else tile.tint, modifier = Modifier.size(iconSize * .58f))
         }
     }
     val label: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(tile.title, color = hidara.fg0, style = MaterialTheme.typography.titleSmall.copy(
-                fontSize = if (kind == TileKind.Feature) 22.sp else 18.sp,
-                lineHeight = if (kind == TileKind.Feature) 28.sp else 24.sp,
+                
                 fontWeight = FontWeight.SemiBold,
             ))
-            tile.state?.let { Text(it, color = hidara.fg1, style = MaterialTheme.typography.labelMedium.copy(fontSize = 15.sp, lineHeight = 21.sp)) }
+
         }
     }
     if (kind == TileKind.Pill || kind == TileKind.Wide) {
         Row(base, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             icon()
             Box(Modifier.weight(1f)) { label() }
-            if (tile.id == "about") Icon(painterResource(R.drawable.ph_caret_right), null, tint = hidara.fg2, modifier = Modifier.size(13.dp))
+            Icon(painterResource(R.drawable.ph_caret_right), null, tint = hidara.fg2, modifier = Modifier.size(13.dp))
         }
     } else {
         Column(base, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,18 +133,12 @@ private fun HubTile(tile: SettingsTile, modifier: Modifier, kind: TileKind, enab
 /** The actual tile face rides the expanding surface until the destination fades in. */
 @Composable
 internal fun SettingsZoomFace(tile: SettingsTile, origin: Rect, progress: () -> Float) {
-    val kind = when (tile.id) {
-        "playback" -> TileKind.Feature
-        "sound", "appearance", "about" -> TileKind.Pill
-        "look", "account", "updates" -> TileKind.Wide
-        else -> TileKind.Compact
-    }
     BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight().clearAndSetSemantics { }) {
         HubTile(tile, Modifier.size(maxWidth * origin.width, maxHeight * origin.height).graphicsLayer {
-            transformOrigin = TransformOrigin(0f, 0f)
-            scaleX = 1f / origin.width
-            scaleY = 1f / origin.height
-            alpha = (1f - progress() / .40f).coerceIn(0f, 1f)
-        }, kind, enabled = false, onOpen = { _, _ -> }, replica = true)
+            val p = progress().coerceIn(0f, 1f)
+            translationX = origin.left * (size.width / origin.width) * (1f - p)
+            translationY = origin.top * (size.height / origin.height) * (1f - p)
+            alpha = 1f - settingsFade(p, .12f, .52f)
+        }, TileKind.Pill, enabled = false, onOpen = { _, _ -> }, replica = true)
     }
 }

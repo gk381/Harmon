@@ -112,7 +112,7 @@ fun TabPage(
 ) {
     val backdrop = rememberGlassBackdrop()
     val density = LocalDensity.current
-    val collapse by remember(state) {
+    val collapse = remember(state, density) {
         derivedStateOf {
             if (state.firstVisibleItemIndex > 0) 1f
             else (state.firstVisibleItemScrollOffset / with(density) { 56.dp.toPx() }).coerceIn(0f, 1f)
@@ -152,7 +152,7 @@ fun TabPage(
         } else {
             list()
         }
-        TopBar(title, backdrop, collapse = { collapse }, onBack = onBack)
+        TopBar(title, backdrop, collapse = { collapse.value }, onBack = onBack)
         overlay()
     }
 }

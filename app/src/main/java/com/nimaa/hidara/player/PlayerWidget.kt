@@ -87,8 +87,8 @@ class PlayerWidget : AppWidgetProvider() {
                 views.setImageViewBitmap(R.id.widget_cover, cover)
                 views.setViewPadding(R.id.widget_cover, 0, 0, 0, 0)
             } else {
-                views.setImageViewResource(R.id.widget_cover, R.drawable.ic_stat_hidara)
-                val pad = (16 * context.resources.displayMetrics.density).toInt()
+                views.setImageViewResource(R.id.widget_cover, R.drawable.harmon_intro_icon)
+                val pad = 0
                 views.setViewPadding(R.id.widget_cover, pad, pad, pad, pad)
             }
             views.setImageViewResource(R.id.widget_play, if (playing) R.drawable.ph_pause_fill else R.drawable.ph_play_fill)

@@ -122,8 +122,12 @@ data class GlassStyle(
 
 fun Modifier.glass(backdrop: GlassBackdrop?, shape: Shape, style: GlassStyle = GlassStyle.Bar, alpha: () -> Float = { 1f }): Modifier = composed {
     @Suppress("NAME_SHADOWING")
-    val light = com.nimaa.hidara.ui.theme.LocalHidaraColors.current.isLight
-    val style = if (light) remember(style) { style.light() } else style
+    val palette = com.nimaa.hidara.ui.theme.LocalHidaraColors.current
+    val light = palette.isLight
+    val style = remember(style, palette) {
+        val base = if (light) style.light() else style
+        if (palette.isPink) base.copy(tint = palette.bg2.copy(alpha = base.tint.alpha), fallback = palette.bg1) else base
+    }
     val blurLayer = rememberGraphicsLayer()
     var at by remember { mutableStateOf(Offset.Zero) }
     val blurs = backdrop != null && GlassSupported
