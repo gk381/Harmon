@@ -9,7 +9,7 @@ concurrency:
 jobs:
   release:
     if: github.ref_name == github.event.repository.default_branch
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -23,22 +23,32 @@ jobs:
       - name: Read release version
         id: meta
         run: python3 tools/release_feed.py --metadata >> "$GITHUB_OUTPUT"
-      - name: Setup Android SDK
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDK_BIN="$SDK_ROOT/cmdline-tools/latest/bin"
-          test -x "$SDK_BIN/sdkmanager"
-          echo "$SDK_BIN" >> "$GITHUB_PATH"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          "$SDK_BIN/sdkmanager" --version
-
+      - name: Validate release feed tests
+        run: python3 -m unittest discover -s tools -p test_release_feed.py
       - name: Install Android platform and build tools
+        shell: bash
         env:
           SDK: ${{ steps.meta.outputs.sdk }}
         run: |
-          sdkmanager "platforms;android-$SDK" "build-tools;36.0.0"
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          MANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then
+            MANAGER=$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)
+          fi
+          test -x "$MANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$MANAGER")" >> "$GITHUB_PATH"
+          "$MANAGER" --version
+          test "$SDK" = 37
+          # API 37 uses the minor-version SDK package identifier.
+          if [ ! -f "$SDK_ROOT/platforms/android-37.0/android.jar" ] || [ ! -x "$SDK_ROOT/build-tools/36.0.0/aapt2" ] || [ ! -x "$SDK_ROOT/build-tools/36.0.0/apksigner" ]; then
+            "$MANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37.0" "build-tools;36.0.0"
+          fi
+          test -f "$SDK_ROOT/platforms/android-37.0/android.jar"
+          test -x "$SDK_ROOT/build-tools/36.0.0/aapt2"
+          test -x "$SDK_ROOT/build-tools/36.0.0/apksigner"
       - name: Build signed release
         env:
           HARMON_UPDATE_REPO: ${{ github.repository }}

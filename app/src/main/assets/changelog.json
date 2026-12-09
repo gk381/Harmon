@@ -5,23 +5,13 @@
     "items": [
       {
         "kind": "better",
-        "title": "Smoother UI performance",
-        "text": "Optimized Home screen rendering and data processing."
-      },
-      {
-        "kind": "better",
         "title": "Original visual effects",
-        "text": "Restored original animations, blur and moving artwork."
-      },
-      {
-        "kind": "new",
-        "title": "Ultimate Spatial Audio",
-        "text": "HRTF binaural rendering and 360-degree spatial audio."
+        "text": "Restored original blur and animations while retaining Home data optimizations."
       },
       {
         "kind": "better",
-        "title": "Audio Fidelity",
-        "text": "Improved FLAC playback options and audio signal monitoring."
+        "title": "Audio fidelity and spatial controls",
+        "text": "Updated playback modes, spatial effects and audio signal information."
       }
     ]
   },

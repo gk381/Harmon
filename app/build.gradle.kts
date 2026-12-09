@@ -20,7 +20,11 @@ val harmonReleasePublishing = providers.gradleProperty("harmonPublish").orNull =
 
 android {
     namespace = "com.nimaa.hidara"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
 
     defaultConfig {
         applicationId = "com.gaganatha.harmon"

@@ -15,7 +15,12 @@ def metadata(root=ROOT):
     version = get('versionName', r'"([0-9]+\.[0-9]+\.[0-9]+)"')
     code = int(get('versionCode', r'(\d+)'))
     min_sdk = int(get('minSdk', r'(\d+)'))
-    sdk = int(get('compileSdk', r'(\d+)'))
+    # Support both integer and explicit major/minor Android SDK DSL.
+    match = re.search(r'(?m)^\s*compileSdk\s*=\s*(\d+)\b', gradle)
+    if match:
+        sdk = int(match.group(1))
+    else:
+        sdk = int(get('version', r'release\((\d+)\)'))
     app_id = get('applicationId', r'"([a-zA-Z0-9_.]+)"')
     if app_id != 'com.gaganatha.harmon' or not 0 < code < 2100000000:
         raise ValueError('Invalid Harmon application ID/version')
