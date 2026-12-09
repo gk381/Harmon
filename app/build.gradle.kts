@@ -7,19 +7,20 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-// Explicit local override, or the repository running the GitHub Actions release.
-// No upstream repository is a default. A blank value disables self-update.
 val updateRepository = (providers.gradleProperty("harmonUpdateRepo").orNull
     ?: System.getenv("HARMON_UPDATE_REPO") ?: "").trim()
+
 require(updateRepository.isEmpty() || (Regex("[A-Za-z0-9-]+/[A-Za-z0-9_.-]+").matches(updateRepository)
     && updateRepository.substringAfter('/') !in listOf(".", "..")
     && !updateRepository.equals("FlinnZee/hidara-android", ignoreCase = true))) {
     "Use your own GitHub owner/repository for Harmon updates."
 }
-val publishing = providers.gradleProperty("harmonPublish").orNull == "true"
+
+val isHarmonPublishing = providers.gradleProperty("harmonPublish").orNull == "true"
 
 android {
     namespace = "com.nimaa.hidara"
+
     compileSdk {
         version = release(37) {
             minorApiLevel = 0
@@ -32,13 +33,14 @@ android {
         targetSdk = 37
         versionCode = 25
         versionName = "0.15.5"
-        // Every build is labelled beta until the first full release
+
         buildConfigField("boolean", "BETA", "true")
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")
-        // A test copy that installs beside the real app and keeps its own data: -PappIdSuffix=.staging
+
         val idSuffix = project.findProperty("appIdSuffix") as String?
-        // A test copy never updates itself to the real app
+
         buildConfigField("boolean", "STAGING", (idSuffix != null).toString())
+
         if (idSuffix != null) {
             applicationIdSuffix = idSuffix
             versionNameSuffix = "-" + idSuffix.trimStart('.')
@@ -46,35 +48,68 @@ android {
         } else {
             manifestPlaceholders["appLabel"] = "@string/app_name"
         }
-        // hidara's own Last.fm API account, when given (-PlastfmKey=… -PlastfmSecret=…); without it
-        // Settings asks for the listener's own key, as the desktop app does
-        buildConfigField("String", "LASTFM_KEY", "\"${(project.findProperty("lastfmKey") as String?).orEmpty()}\"")
-        buildConfigField("String", "LASTFM_SECRET", "\"${(project.findProperty("lastfmSecret") as String?).orEmpty()}\"")
+
+        buildConfigField(
+            "String",
+            "LASTFM_KEY",
+            "\"${(project.findProperty("lastfmKey") as String?).orEmpty()}\""
+        )
+
+        buildConfigField(
+            "String",
+            "LASTFM_SECRET",
+            "\"${(project.findProperty("lastfmSecret") as String?).orEmpty()}\""
+        )
     }
 
-    // The key every published APK is signed with. Android installs an update only when it's
-    // signed by the same key as the installed app, so this key must never change or get lost.
-    // It lives outside the repo: android/keystore.properties (storeFile, storePassword, keyAlias,
-    // keyPassword) or the HARMON_KEYSTORE* environment variables.
     val keystore = Properties().apply {
-        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+        rootProject.file("keystore.properties")
+            .takeIf { it.exists() }
+            ?.inputStream()
+            ?.use { load(it) }
     }
-    fun key(name: String, env: String): String? = keystore.getProperty(name) ?: System.getenv(env)
-    val releaseKey = key("storeFile", "HARMON_KEYSTORE")?.let { rootProject.file(it) }?.takeIf { it.exists() }
 
-    if (publishing) {
-        require(updateRepository.isNotEmpty()) { "Harmon update repository is required for publishing." }
-        require(project.findProperty("appIdSuffix") == null) { "Staging builds cannot be published." }
-        require(releaseKey != null && !key("storePassword", "HARMON_KEYSTORE_PASSWORD").isNullOrBlank()
-            && !key("keyAlias", "HARMON_KEY_ALIAS").isNullOrBlank()) { "Permanent Harmon signing key required." }
+    fun key(name: String, env: String): String? =
+        keystore.getProperty(name) ?: System.getenv(env)
+
+    val releaseKey = key("storeFile", "HARMON_KEYSTORE")
+        ?.let { rootProject.file(it) }
+        ?.takeIf { it.exists() }
+
+    if (isHarmonPublishing) {
+        require(updateRepository.isNotEmpty()) {
+            "Harmon update repository is required for publishing."
+        }
+
+        require(project.findProperty("appIdSuffix") == null) {
+            "Staging builds cannot be published."
+        }
+
+        require(
+            releaseKey != null &&
+            !key("storePassword", "HARMON_KEYSTORE_PASSWORD").isNullOrBlank() &&
+            !key("keyAlias", "HARMON_KEY_ALIAS").isNullOrBlank()
+        ) {
+            "Permanent Harmon signing key required."
+        }
     }
+
     signingConfigs {
         if (releaseKey != null) {
             create("release") {
                 storeFile = releaseKey
-                storePassword = key("storePassword", "HARMON_KEYSTORE_PASSWORD")
-                keyAlias = key("keyAlias", "HARMON_KEY_ALIAS")
-                keyPassword = key("keyPassword", "HARMON_KEY_PASSWORD") ?: storePassword
+                storePassword = key(
+                    "storePassword",
+                    "HARMON_KEYSTORE_PASSWORD"
+                )
+                keyAlias = key(
+                    "keyAlias",
+                    "HARMON_KEY_ALIAS"
+                )
+                keyPassword = key(
+                    "keyPassword",
+                    "HARMON_KEY_PASSWORD"
+                ) ?: storePassword
             }
         }
     }
@@ -83,22 +118,31 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Without the release key a release build is signed with this PC's debug key, for
-            // testing only: android/tools/release.cjs refuses to publish it.
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
         }
     }
 
-    // web: Harmon GitHub Releases builds can update themselves.
-    // play: for app stores, which deliver updates themselves (stores forbid self-updating apps).
     flavorDimensions += "dist"
+
     productFlavors {
         create("web") {
             dimension = "dist"
             isDefault = true
-            buildConfigField("boolean", "SELF_UPDATE", (updateRepository.isNotEmpty() && releaseKey != null).toString())
+
+            buildConfigField(
+                "boolean",
+                "SELF_UPDATE",
+                (updateRepository.isNotEmpty() && releaseKey != null).toString()
+            )
         }
+
         create("play") {
             dimension = "dist"
             buildConfigField("boolean", "SELF_UPDATE", "false")
@@ -118,7 +162,12 @@ android {
 
     packaging {
         resources {
-            excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.kotlin_module")
+            excludes += setOf(
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/*.kotlin_module"
+            )
         }
     }
 
@@ -134,10 +183,15 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// -Plive runs the tests that talk to the real YouTube Music (LiveEngineTest)
 tasks.withType<Test>().configureEach {
-    systemProperty("hidara.live", (project.findProperty("live") != null).toString())
-    testLogging { showStandardStreams = project.findProperty("live") != null }
+    systemProperty(
+        "hidara.live",
+        (project.findProperty("live") != null).toString()
+    )
+
+    testLogging {
+        showStandardStreams = project.findProperty("live") != null
+    }
 }
 
 dependencies {
@@ -171,6 +225,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
+
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
