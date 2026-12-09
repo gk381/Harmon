@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.15.25",
+    "date": "2026-12-10",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Smoother UI performance",
+        "text": "Optimized Home screen rendering and data processing."
+      },
+      {
+        "kind": "better",
+        "title": "Original visual effects",
+        "text": "Restored original animations, blur and moving artwork."
+      },
+      {
+        "kind": "new",
+        "title": "Ultimate Spatial Audio",
+        "text": "HRTF binaural rendering and 360-degree spatial audio."
+      },
+      {
+        "kind": "better",
+        "title": "Audio Fidelity",
+        "text": "Improved FLAC playback options and audio signal monitoring."
+      }
+    ]
+  },
+  {
     "version": "0.15.14",
     "date": "2026-12-09",
     "items": [
@@ -17,7 +43,7 @@
       {
         "kind": "better",
         "title": "Larger settings typography",
-        "text": "Clearer 18\u201322sp tile titles, 15sp status labels, 19sp setting rows and 16sp explanations; flexible rows and wrapping retain the modular zoom layout."
+        "text": "Clearer 18–22sp tile titles, 15sp status labels, 19sp setting rows and 16sp explanations; flexible rows and wrapping retain the modular zoom layout."
       }
     ]
   },
