@@ -1,0 +1,223 @@
+==== AdaptiveRankerSmoke.kt
+PASS cold start preserves first upstream song
+PASS no candidates
+PASS zero limit
+PASS repeated skips demote song
+PASS negative feedback score
+PASS positive completion score
+PASS completion differentiates feedback
+PASS recent taste outweighs older taste
+PASS liked songs boost ranking
+PASS imported history lower confidence
+PASS no inferred context from imported time
+PASS recording key handles topic and video suffix
+PASS duplicate IDs and recordings removed
+PASS queued recordings excluded
+PASS seed excluded
+PASS different artist cover retained
+PASS remix retained
+PASS artist diversity cap with alternatives
+PASS same artist fallback when no alternative
+PASS Sinhala script profile
+PASS Sinhala transliterated artist match
+PASS Unicode marks preserved
+PASS unidentified Latin title not assumed English
+PASS time context learned
+PASS session transition learned
+PASS skip transition excluded
+PASS long gap transition excluded
+PASS online mode excludes local file
+PASS offline mode supports local file
+PASS previous mix demotion
+PASS rank output bounded
+PASS rank deterministic
+PASS known offline songs outside first 300 included
+PASS alternate upload inherits strong rejection
+PASS narrow radio retains a fallback
+PASS custom intent does not suppress recording
+PASS positive recent plays recover recording preference
+PASS one skip is not strong rejection
+PASS discovery adapts to observed first plays
+PASS discovery bounded
+PASS future events ignored
+PASS expired events ignored
+PASS queue tail affects artist diversity
+PASS offline sampling explores beyond first 300
+PASS continuity adapts after each selected track
+PASS 45 checks; JVM average 300-candidate rank (20 iterations): 12.17 ms; not an Android benchmark
+==== DiscoverySmoke.kt
+PASS liked artists weighted
+PASS offline excluded
+PASS strict likes excluded
+PASS known artist ID preferred
+PASS artist cap
+PASS dated recent releases only
+PASS stable IDs distinguish artists
+PASS missing ID exact name
+PASS wrong artist omitted
+PASS video omitted strict
+PASS chart title recognition
+PASS not arbitrary recommendations
+PASS chart order and dedup
+PASS chart limit
+PASS resolve only matching audio
+PASS no fake match
+PASS unknown audio rejected
+PASS duplicate cards collapse but different item types retain separate keys
+PASS excluded results do not consume fallback capacity
+19 checks passed
+==== HyperLearnerSmoke.kt
+PASS cold start neutral
+PASS logistic feedback learns completion
+PASS generalizes to unheard tracks by artist
+PASS bandit gets actual autoplay observations
+PASS radio rank bonus prefers positive feedback
+PASS manual listening not counted as bandit feedback
+PASS imported history excluded from training
+PASS future and expired records excluded
+PASS bounded radio bonus
+PASS deterministic training
+PASS learned model attached to real ranking profile
+PASS actual rank integrates learned taste
+PASS 12 checks; profile incl training 140.61 ms; mean rank 300 songs 0.97 ms (JVM, not Android)
+==== LikeFirstSmoke.kt
+PASS one like cold start
+PASS liked artist above long listening history
+PASS artist stable ID alias
+PASS artist normalized name
+PASS album match
+PASS style synonym
+PASS language match
+PASS unrelated not boosted
+PASS provider related with unknown metadata
+PASS provider radio match ranks before unrelated
+PASS style ranks before unrelated history
+PASS language ranks before unrelated history
+PASS recent repeat demoted
+PASS previous daily song demoted
+PASS rejection overrides
+PASS local never boosted
+PASS offline unaffected
+PASS manual custom unaffected
+PASS manual mood unaffected
+PASS unlike removes tier
+PASS no likes retains upstream
+PASS queued recording excluded
+PASS explicit artist tier overrides diversity
+PASS repeated skips still win over related provenance
+PASS original ranking Offline
+PASS original ranking Mood
+PASS original ranking Custom
+PASS local likes never activate
+PASS liked seeds remain available
+PASS discovery excludes known recordings, likes, duplicates and videos
+PASS no repeated recording across personal shelves
+PASS no fabricated cold-start shelf
+PASS history alone finds unheard favourite artist songs
+PASS removed discovery candidates do not exhaust budget
+Like-first checks: 34/34 passed
+==== LikedPrioritySmoke.kt
+PASS empty likes no bonus
+PASS liked artist normalization
+PASS same album
+PASS matching mood and language
+PASS cold start one like prioritizes artist
+PASS home priority
+PASS daily priority
+PASS custom preserved
+PASS mood preserved
+PASS strong rejection blocks boost
+PASS recent fatigue reduces boost
+PASS unlike removes priority
+PASS radio seed
+PASS queued like remains a discovery seed, not an appended song
+PASS local seed excluded
+PASS unknown video blocked
+PASS duplicate likes don't amplify
+PASS offline ranking unchanged with priority layer disabled
+PASS offline bonus zero for online catalog song
+PASS offline bonus zero for local song
+PASS local candidate never boosted
+PASS local affinity zero
+PASS local likes do not activate extra priority
+PASS local likes do not change online priority
+PASS local playback cannot request liked radio
+PASS offline regression with history budget 60
+PASS offline regression with history budget 150
+PASS offline regression with history budget 300
+PASS queued liked artist song not repeated
+PASS repeated skips still demote
+Liked priority: 30/30 passed
+==== LocalSessionSmoke.kt
+PASS positive item association
+PASS negative item association
+PASS directional graph
+PASS alternate upload shares learning
+PASS unknown pair neutral
+PASS same recording neutral
+PASS single observation shrunk
+PASS old session gap ignored
+PASS imported events excluded
+PASS future events excluded
+PASS expired events excluded
+PASS skipped predecessor excluded
+PASS equal timestamps not ordered
+PASS active session reinforces associated track
+PASS expired session not used
+PASS negative preference
+PASS time bucket preference
+PASS unknown track neutral
+PASS new model changes radio ranking
+PASS custom intent not reranked by new model
+PASS deduplication stays intact
+PASS queued items excluded
+PASS bounded scores
+PASS 23 LocalSession checks
+==== OmniSmoke.kt
+PASS append-only training touches only ten new events
+PASS incremental equals full prediction
+PASS incremental equals full bandit
+PASS no new events returns cached object
+PASS history deletion rebuilds
+PASS time epoch change rebuilds
+PASS prequential skill is bounded
+PASS persistent cache roundtrip
+PASS persistent cache rejects changed history
+PASS persistent cache rejects different time zone
+PASS corrupt cache safely ignored
+PASS taste drift detects recent artist shift
+PASS current session intent prefers current artist
+PASS recording fatigue shared across uploads
+PASS fatigue demotes repeated recording vs fresh same-artist song
+PASS rested favourite gets rediscovery boost
+PASS second order transition learning
+PASS fusion boosts agreement across independent lists
+PASS fusion collapses alternate recordings
+PASS fusion respects limit
+PASS 20 Omni checks
+==== SessionRecommendationSmoke.kt
+PASS queue nonempty
+PASS exact remove
+PASS skip excluded from radio
+PASS removed artist other songs remain
+PASS no known language mismatch
+PASS no unclassified candidate for known seed
+PASS discovery quota
+PASS liked artist remains
+PASS home remove
+PASS home skip not hard blocked
+PASS unknown seed permits provider radio
+PASS unknown seed rejects known cross-language
+PASS Hindi script match
+PASS Tamil script mismatch
+PASS Korean script match
+PASS completed
+PASS crossfade completion allowance
+PASS late skip not completed
+PASS unknown duration not completed
+PASS excluded candidates do not exhaust budget
+PASS queued language mismatch
+PASS queued mood mismatch
+PASS queued mood match
+PASS removed likes cannot seed radio
+Session recommendation checks: 24 passed
