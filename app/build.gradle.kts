@@ -20,12 +20,12 @@ val publishing = providers.gradleProperty("harmonPublish").orNull == "true"
 
 android {
     namespace = "com.nimaa.hidara"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gaganatha.harmon"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 45
         versionName = "0.15.25"
         // Every build is labelled beta until the first full release
