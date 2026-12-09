@@ -33,6 +33,4 @@ object PlayerHub {
     /** The format really playing, for the quality badge; null until audio starts. */
     val quality = MutableStateFlow<AudioQuality?>(null)
 
-    /** How loud the current song is next to YouTube's target, as applied (dB), for Settings. */
-    val levelling = MutableStateFlow<Float?>(null)
 }

@@ -2,7 +2,16 @@ package com.nimaa.hidara.ui.settings
 
 import com.nimaa.hidara.ui.components.bounceClick
 import com.nimaa.hidara.ui.theme.HidaraColors
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +46,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.key
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -92,6 +104,11 @@ private data class Choice(val label: String, val selected: Boolean, val pick: ()
  */
 @Composable
 fun SettingsScreen() {
+    com.nimaa.hidara.ui.theme.ReadableSettings { SettingsContent() }
+}
+
+@Composable
+private fun SettingsContent() {
     val context = LocalContext.current
     val graph = context.graph
     val nav = LocalNav.current
@@ -156,9 +173,60 @@ fun SettingsScreen() {
     )
     val styleNow = com.nimaa.hidara.ui.player.PlayerStyle.of(prefs.playerStyle).name
 
-    TabPage(title = stringResource(R.string.title_settings), actions = {}) {
+    var section by rememberSaveable { mutableStateOf("") }
+    val tiles = settingsTiles(prefs, signedIn != null, graph.updater.enabled)
+    val selected = tiles.firstOrNull { it.id == section }
+    val hubScroll = rememberLazyListState()
+    var rootBounds by remember { mutableStateOf<Rect?>(null) }
+    var origin by remember { mutableStateOf(settingsOrigin(null, null)) }
+    var closing by remember { mutableStateOf(false) }
+    val zoom = remember { Animatable(if (section.isEmpty()) 0f else 1f) }
+    val moving by remember { derivedStateOf { zoom.value < 1f || zoom.isRunning } }
+    val showFace by remember { derivedStateOf { zoom.value < .40f } }
+    val closeSection: () -> Unit = { closing = true }
+    LaunchedEffect(section, closing, selected?.id) {
+        if (selected == null) {
+            zoom.snapTo(0f)
+            section = ""
+            closing = false
+        }
+        else if (closing) {
+            zoom.animateTo(0f, SettingsZoomSpring)
+            section = ""
+            closing = false
+        } else zoom.animateTo(1f, SettingsZoomSpring)
+    }
+    BackHandler(enabled = selected != null, onBack = closeSection)
+    Box(Modifier.fillMaxSize().onGloballyPositioned { rootBounds = it.boundsInRoot() }) {
+        // Keep the dashboard and its scroll position mounted for the reverse zoom.
+        TabPage(
+            title = stringResource(R.string.title_settings),
+            state = hubScroll,
+            pageBrush = settingsBackdrop(),
+            modifier = if (selected != null) Modifier.clearAndSetSemantics { } else Modifier,
+        ) {
+            item(key = "settings-hub") {
+                SettingsHub(tiles, enabled = selected == null) { id, bounds ->
+                    if (section.isEmpty()) {
+                        origin = settingsOrigin(bounds, rootBounds)
+                        closing = false
+                        section = id
+                    }
+                }
+            }
+        }
+        if (selected != null) key(selected.id) {
+        Box(Modifier.fillMaxSize().settingsZoom(origin) { zoom.value }.background(hidara.bg1)) {
+        TabPage(
+            title = selected.title,
+            onBack = closeSection,
+            modifier = Modifier.settingsZoomContent(origin) { zoom.value }.then(
+                if (moving || closing) Modifier.clearAndSetSemantics { } else Modifier,
+            ),
+        ) {
+
         // YouTube Music
-        item(key = "account") {
+        if (section == "account") item(key = "account") {
             GroupedSection(header = "YouTube Music") {
                 if (signedIn == null) {
                     GroupRow(
@@ -219,7 +287,7 @@ fun SettingsScreen() {
         }
 
         // Spotify: the person's own library and Canvas
-        item(key = "spotify") {
+        if (section == "spotify") item(key = "spotify") {
             val spotifyLinked by graph.spotifyAccount.linked.collectAsState()
             val spotifyMe by graph.spotifyAccount.me.collectAsState()
             GroupedSection(header = "Spotify", footer = stringResource(R.string.spl_footer)) {
@@ -249,7 +317,7 @@ fun SettingsScreen() {
         }
 
         // Performance
-        item(key = "performance") {
+        if (section == "performance") item(key = "performance") {
             GroupedSection(header = stringResource(R.string.set_performance), footer = stringResource(R.string.set_lite_footer)) {
                 GroupRow(stringResource(R.string.set_lite), icon = R.drawable.ph_lightning_fill, iconColor = Tints.orange, subtitle = stringResource(R.string.set_lite_body), divider = false) {
                     IosSwitch(prefs.lowEnd, { v -> set { copy(lowEnd = v) } })
@@ -259,17 +327,17 @@ fun SettingsScreen() {
         }
 
         // Playback
-        item(key = "playback") {
+        if (section == "playback") item(key = "playback") {
             GroupedSection(header = stringResource(R.string.set_playback)) {
+                GroupRow(stringResource(R.string.set_music_only), icon = R.drawable.ph_music_notes_fill, iconColor = Tints.green, subtitle = stringResource(R.string.set_music_only_body)) {
+                    IosSwitch(prefs.musicOnly, { v -> set { copy(musicOnly = v) } })
+                }
                 GroupRow(wifiTitle, icon = R.drawable.ph_waveform_fill, iconColor = Tints.blue, value = qualityName(prefs.qualityWifi), chevron = true,
                     onClick = { nav.quality(QualityFor.Wifi) })
                 GroupRow(mobileTitle, icon = R.drawable.ph_waveform, iconColor = Tints.green, value = qualityName(prefs.qualityMobile), chevron = true,
                     onClick = { nav.quality(QualityFor.Mobile) })
                 GroupRow(downloadTitle, icon = R.drawable.ph_download_simple_fill, iconColor = Tints.indigo, value = qualityName(prefs.downloadQuality), chevron = true,
                     onClick = { nav.quality(QualityFor.Download) })
-                GroupRow(stringResource(R.string.set_level), icon = R.drawable.ph_sliders_horizontal_fill, iconColor = Tints.orange, subtitle = stringResource(R.string.set_level_body)) {
-                    IosSwitch(prefs.levelVolume, { v -> set { copy(levelVolume = v) } })
-                }
                 GroupRow(
                     stringResource(R.string.set_fade), icon = R.drawable.ph_infinity_fill, iconColor = Tints.pink,
                     subtitle = stringResource(
@@ -309,7 +377,7 @@ fun SettingsScreen() {
         }
 
         // Sound
-        item(key = "sound") {
+        if (section == "sound") item(key = "sound") {
             GroupedSection(header = stringResource(R.string.set_sound)) {
                 GroupRow(stringResource(R.string.set_equalizer), icon = R.drawable.ph_equalizer_fill, iconColor = Tints.indigo, subtitle = stringResource(R.string.set_equalizer_body), chevron = true, onClick = nav::effects)
                 GroupRow(stringResource(R.string.set_hires), icon = R.drawable.ph_waveform_fill, iconColor = Tints.green, subtitle = stringResource(R.string.set_hires_body)) {
@@ -326,7 +394,7 @@ fun SettingsScreen() {
         }
 
         // Lyrics and look
-        item(key = "appearance") {
+        if (section == "appearance") item(key = "appearance") {
             val appearanceTitle = stringResource(R.string.set_appearance)
             val modes = listOf(
                 "dark" to stringResource(R.string.set_appearance_dark),
@@ -343,7 +411,7 @@ fun SettingsScreen() {
             }
             GroupGap()
         }
-        item(key = "look") {
+        if (section == "look") item(key = "look") {
             GroupedSection(header = stringResource(R.string.set_lyrics_and_look), footer = stringResource(R.string.set_lyrics_footer)) {
                 GroupRow(
                     lyricsTitle, icon = R.drawable.ph_quotes_fill, iconColor = Tints.pink,
@@ -392,13 +460,8 @@ fun SettingsScreen() {
         }
 
         // Storage
-        // Scrobbling
-        item(key = "scrobble") {
-            ScrobbleSection()
-            GroupGap()
-        }
 
-        item(key = "storage") {
+        if (section == "storage") item(key = "storage") {
             val bytes by graph.downloads.bytes.collectAsState(0L)
             val songs by graph.downloads.songs.collectAsState(emptyList())
             var confirming by remember { mutableStateOf(false) }
@@ -438,7 +501,7 @@ fun SettingsScreen() {
 
         // Updates: only the website APK updates itself
         if (graph.updater.enabled) {
-            item(key = "updates") {
+            if (section == "updates") item(key = "updates") {
                 GroupedSection(header = stringResource(R.string.set_updates)) {
                     UpdateCard()
                     androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = hidara.line)
@@ -451,7 +514,7 @@ fun SettingsScreen() {
         }
 
         // About
-        item(key = "about") {
+        if (section == "about") item(key = "about") {
             GroupedSection(header = stringResource(R.string.about)) {
                 AboutCard()
                 androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = hidara.line)
@@ -459,6 +522,12 @@ fun SettingsScreen() {
                 GroupRow(stringResource(R.string.licenses_title), chevron = true, divider = false, onClick = nav::licenses)
             }
         }
+        }
+        if (showFace) SettingsZoomFace(selected, origin) { zoom.value }
+        }
+        }
+        // Block taps while the tile is moving, but let Android back reverse the spring.
+        if (selected != null && (moving || closing)) Box(Modifier.fillMaxSize().blockSettingsTouches())
     }
 }
 
@@ -522,6 +591,11 @@ private fun AboutCard() {
 /** Settings › About › Open-source licenses: what hidara is built with, and under which license. */
 @Composable
 fun LicensesScreen() {
+    com.nimaa.hidara.ui.theme.ReadableSettings { LicensesContent() }
+}
+
+@Composable
+private fun LicensesContent() {
     val nav = LocalNav.current
     val parts = listOf(
         "NewPipe Extractor" to "GPL-3.0",

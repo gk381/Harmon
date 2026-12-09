@@ -251,8 +251,6 @@
     <string name="quality_while_wifi">While on Wi-Fi. A song that is already playing keeps the quality it started with.</string>
     <string name="quality_while_mobile">While on mobile data. A song that is already playing keeps the quality it started with.</string>
     <string name="quality_for_downloads">For songs kept on this phone, whatever the connection.</string>
-    <string name="set_level">Level the volume</string>
-    <string name="set_level_body">Loud songs come down and quiet ones up, so the volume stays put.</string>
     <string name="set_fade">Fade between songs</string>
     <string name="set_fade_body">Each song comes up from silence and goes back down at its end.</string>
     <string name="set_fade_off">Off</string>
@@ -367,25 +365,6 @@
     <!-- Updates (website APK) -->
     <string name="channel_updates">Updates</string>
     <string name="set_updates">Updates</string>
-    <string name="scrobble_header">Scrobbling</string>
-    <string name="scrobble_footer">Songs count once you\'ve heard half of them, or four minutes. Listens made offline go out when you\'re back online.</string>
-    <string name="scrobble_as">Scrobbling as %1$s</string>
-    <string name="scrobble_lastfm_connect">Connect: you approve Harmon on last.fm</string>
-    <string name="scrobble_lastfm_waiting">Waiting for your yes on last.fm…</string>
-    <string name="scrobble_lastfm_needs_key">Add a Last.fm API key to connect</string>
-    <string name="scrobble_disconnect_lastfm">Disconnect Last.fm</string>
-    <string name="scrobble_disconnect_lb">Disconnect ListenBrainz</string>
-    <string name="scrobble_lb_connect">Connect with your user token</string>
-    <string name="scrobble_keys_body">Last.fm needs an API account to scrobble from an app. Make one on last.fm (any name works), then paste its key and shared secret here.</string>
-    <string name="scrobble_keys_get">Create an API account</string>
-    <string name="scrobble_key">API key</string>
-    <string name="scrobble_secret">Shared secret</string>
-    <string name="scrobble_keys_wrong">Both are 32 letters and numbers. Check them on last.fm.</string>
-    <string name="scrobble_save">Save</string>
-    <string name="scrobble_checking">Checking…</string>
-    <string name="scrobble_lb_body">Paste the user token from your ListenBrainz settings page.</string>
-    <string name="scrobble_lb_get">Open ListenBrainz settings</string>
-    <string name="scrobble_lb_token">User token</string>
     <string name="widget_name">Harmon player</string>
     <string name="widget_desc">The song playing, with back, play and next</string>
     <string name="widget_idle">Harmon</string>
@@ -565,4 +544,8 @@
     <string name="set_accent_body">The tint on buttons, links and the playing song. Now Playing still takes the cover\'s colours.</string>
     <string name="harmon_upstream_credit">Harmon is a modified GPLv3 version of hidara for Android, originally developed by NiMAA for ZynTECH. Original authorship and license are retained. See LICENSE and UPSTREAM-README.md in the source distribution.</string>
     <string name="field_show_password">Show or hide the password</string>
+    <string name="settings_hub_lyrics">Lyrics &amp; player</string>
+    <string name="settings_hub_connected">Connected</string>
+    <string name="set_music_only">Music Only</string>
+    <string name="set_music_only_body">Show verified audio tracks only. Hide online videos and unclassified tracks in search, recommendations and queues. Local files stay available.</string>
 </resources>

@@ -5,6 +5,7 @@ import com.nimaa.hidara.data.model.AlbumRef
 import com.nimaa.hidara.data.model.ArtistItem
 import com.nimaa.hidara.data.model.ArtistRef
 import com.nimaa.hidara.data.model.MusicItem
+import com.nimaa.hidara.data.model.MusicOnly
 import com.nimaa.hidara.data.model.PlaylistItem
 import com.nimaa.hidara.data.model.Shelf
 import com.nimaa.hidara.data.model.Song
@@ -123,6 +124,16 @@ internal object Parse {
         }
     }
 
+    private fun audioKind(renderer: JsonElement?, id: String, runs: JsonElement?): Boolean? {
+        val kinds = renderer.findAll("watchEndpoint").filter { it.at("videoId").str == id }
+            .mapNotNull { it.at("watchEndpointMusicSupportedConfigs", "watchEndpointMusicConfig", "musicVideoType").str }
+        val labels = groups(runs).map { groupText(it).trim() }
+        val label = labels.firstOrNull { it in setOf("Video", "Episode", "Podcast") }
+            ?: labels.firstOrNull { it == "Song" }
+        val type = kinds.firstOrNull { it != "MUSIC_VIDEO_TYPE_ATV" } ?: kinds.firstOrNull()
+        return MusicOnly.classify(type, label)
+    }
+
     /** A list row (search results, album tracks, top songs, history). */
     fun responsiveItem(node: JsonElement?): MusicItem? {
         val r = node.at("musicResponsiveListItemRenderer") ?: return null
@@ -140,8 +151,7 @@ internal object Parse {
         if (videoId != null) {
             val line = byline(runs1)
             val fixed = r.at("fixedColumns", 0, "musicResponsiveListItemFixedColumnRenderer", "text").text
-            val videoType = col0.at("runs", 0, "navigationEndpoint", "watchEndpoint", "watchEndpointMusicSupportedConfigs",
-                "watchEndpointMusicConfig", "musicVideoType").str
+            val audio = audioKind(r, videoId, runs1)
             return Song(
                 id = videoId,
                 title = title,
@@ -149,7 +159,8 @@ internal object Parse {
                 album = line.album ?: rest.firstNotNullOfOrNull { it.album },
                 durationMs = line.durationMs ?: rest.firstNotNullOfOrNull { it.durationMs } ?: durationMs(fixed),
                 thumbnail = thumb,
-                isVideo = videoType != null && videoType != "MUSIC_VIDEO_TYPE_ATV",
+                isVideo = audio == false,
+                audioTrack = audio,
                 explicit = r.find("badges")?.toString()?.contains("MUSIC_EXPLICIT_BADGE") == true,
             )
         }
@@ -166,10 +177,9 @@ internal object Parse {
         val videoId = r.at("navigationEndpoint", "watchEndpoint", "videoId").str
         if (videoId != null) {
             val line = byline(subtitle)
-            val videoType = r.at("navigationEndpoint", "watchEndpoint", "watchEndpointMusicSupportedConfigs",
-                "watchEndpointMusicConfig", "musicVideoType").str
+            val audio = audioKind(r, videoId, subtitle)
             return Song(videoId, title, artistsOrFromTitle(title, line.artists), line.album, line.durationMs, thumb,
-                isVideo = videoType != null && videoType != "MUSIC_VIDEO_TYPE_ATV")
+                isVideo = audio == false, audioTrack = audio)
         }
         val id = browseId(r) ?: return null
         return itemForBrowse(id, title, subtitle, thumb, pageType(r))
@@ -183,6 +193,7 @@ internal object Parse {
         val id = r.at("videoId").str ?: return null
         val line = byline(r.at("longBylineText", "runs"))
         val title = r.at("title").text ?: return null
+        val audio = audioKind(r, id, r.at("longBylineText", "runs"))
         return Song(
             id = id,
             title = title,
@@ -190,6 +201,8 @@ internal object Parse {
             album = line.album,
             durationMs = durationMs(r.at("lengthText").text),
             thumbnail = thumbnail(r.at("thumbnail", "thumbnails")),
+            audioTrack = audio,
+            isVideo = audio == false,
         )
     }
 
@@ -224,7 +237,8 @@ internal object Parse {
         val videoId = titleRun.at("navigationEndpoint", "watchEndpoint", "videoId").str
         if (videoId != null) {
             val line = byline(r.at("subtitle", "runs"))
-            return Song(videoId, title, artistsOrFromTitle(title, line.artists), line.album, line.durationMs, thumb)
+            val audio = audioKind(r, videoId, r.at("subtitle", "runs"))
+            return Song(videoId, title, artistsOrFromTitle(title, line.artists), line.album, line.durationMs, thumb, isVideo = audio == false, audioTrack = audio)
         }
         val id = titleRun.at("navigationEndpoint", "browseEndpoint", "browseId").str ?: return null
         return itemForBrowse(id, title, r.at("subtitle", "runs"), thumb, pageType(titleRun))

@@ -24,7 +24,7 @@ class Library(val db: HidaraDb) {
         db.songs().insertIfNew(entity)
         db.songs().refresh(
             entity.id, entity.title, entity.artistNames, entity.artistIds,
-            entity.albumTitle, entity.albumId, entity.durationMs, entity.thumbnail,
+            entity.albumTitle, entity.albumId, entity.durationMs, entity.thumbnail, entity.audioTrack,
         )
     }
 

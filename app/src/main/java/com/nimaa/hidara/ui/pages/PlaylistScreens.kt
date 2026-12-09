@@ -64,7 +64,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 fun PlaylistScreen(id: String) {
     val graph = LocalContext.current.graph
     val toast = LocalToast.current
-    val page = rememberLoad(id) { graph.music.playlist(id) }
+    val modePrefs by graph.settings.prefs.collectAsState()
+    val page = rememberLoad(id to modePrefs.musicOnly) { graph.music.playlist(id) }
     val current by graph.player.current.collectAsState()
     val playing by graph.player.isPlaying.collectAsState()
     var menuFor by remember { mutableStateOf<Song?>(null) }
@@ -163,7 +164,9 @@ fun LocalPlaylistScreen(id: Long) {
     // Songs to add: a radio from one of the playlist's songs, a different one each time it's refreshed
     var suggestSeed by remember { mutableIntStateOf(0) }
     var suggestions by remember { mutableStateOf(emptyList<Song>()) }
-    LaunchedEffect(id, suggestSeed, songs.isEmpty()) {
+    val mode by graph.settings.prefs.collectAsState()
+    LaunchedEffect(id, suggestSeed, songs.isEmpty(), mode.musicOnly) {
+        suggestions = emptyList()
         val pool = songs.filterNot { it.isLocalFile }
         if (pool.isEmpty()) {
             suggestions = emptyList()
@@ -297,7 +300,8 @@ fun LocalPlaylistScreen(id: Long) {
                 }
             }
         }
-        if (!filtering && suggestions.isNotEmpty()) {
+        val allowedSuggestions = com.nimaa.hidara.data.model.MusicOnly.songs(suggestions, mode.musicOnly)
+        if (!filtering && allowedSuggestions.isNotEmpty()) {
             item(key = "suggest") {
                 Row(Modifier.fillMaxWidth().padding(end = PageGutter, top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -309,7 +313,7 @@ fun LocalPlaylistScreen(id: Long) {
                     )
                 }
             }
-            itemsIndexed(suggestions, key = { _, s -> "s" + s.id }) { _, song ->
+            itemsIndexed(allowedSuggestions, key = { _, s -> "s" + s.id }) { _, song ->
                 SongRow(
                     song, onClick = { graph.player.play(listOf(song)) },
                     trailing = {

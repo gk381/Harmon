@@ -12,6 +12,11 @@ import com.nimaa.hidara.ui.player.SoundControls
 /** The sound effects page, from Settings: the same panel as the sheet over Now Playing. */
 @Composable
 fun EffectsScreen() {
+    com.nimaa.hidara.ui.theme.ReadableSettings { EffectsContent() }
+}
+
+@Composable
+private fun EffectsContent() {
     val nav = com.nimaa.hidara.ui.LocalNav.current
     com.nimaa.hidara.ui.components.TabPage(title = stringResource(R.string.title_effects), onBack = { nav.back() }, actions = {}) {
         item {

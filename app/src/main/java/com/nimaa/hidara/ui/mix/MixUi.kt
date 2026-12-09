@@ -112,7 +112,9 @@ fun MixCover(
 fun MadeForYou(modifier: Modifier = Modifier) {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
-    val mixes by graph.mixes.mixes.collectAsState()
+    val rawMixes by graph.mixes.mixes.collectAsState()
+    val mode by graph.settings.prefs.collectAsState()
+    val mixes = rawMixes.map { it.copy(songs = com.nimaa.hidara.data.model.MusicOnly.songs(it.songs, mode.musicOnly)) }.filter { it.songs.isNotEmpty() }
     val building by graph.mixes.building.collectAsState()
     var asking by remember { mutableStateOf(false) }
     val row = rememberLazyListState()
@@ -256,7 +258,8 @@ fun MixScreen(id: String) {
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
     val mixes by graph.mixes.mixes.collectAsState()
-    val mix = mixes.firstOrNull { it.id == id }
+    val settings by graph.settings.prefs.collectAsState()
+    val mix = mixes.firstOrNull { it.id == id }?.let { it.copy(songs = com.nimaa.hidara.data.model.MusicOnly.songs(it.songs, settings.musicOnly)) }
     val current by graph.player.current.collectAsState()
     val playing by graph.player.isPlaying.collectAsState()
     var menuFor by remember { mutableStateOf<Song?>(null) }

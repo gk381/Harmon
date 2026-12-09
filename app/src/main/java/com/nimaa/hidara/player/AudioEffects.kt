@@ -5,15 +5,12 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.audiofx.AudioEffect
-import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import android.os.Build
 import com.nimaa.hidara.data.Prefs
 
 /**
- * The two effects that come from Android itself, on the player's audio
- * session: stereo widening, and the loudness boost volume levelling uses for
- * quiet songs. Equalizer, bass, drive and reverb are hidara's own
+ * Stereo widening comes from Android itself, on the player's audio session. Equalizer, bass, drive and reverb are hidara's own
  * ([FxProcessor]), so they sound the same on every phone and as on desktop.
  * Phones differ in what they offer, so a failure only switches that effect off.
  *
@@ -25,20 +22,13 @@ import com.nimaa.hidara.data.Prefs
 class AudioEffects(context: Context, private val sessionId: Int) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private var widen: Virtualizer? = null
-    private var loudness: LoudnessEnhancer? = null
     private var widenPercent = 0
-    private var boostMillibels = 0
 
     fun apply(prefs: Prefs) {
         widenPercent = prefs.widen
         refresh()
     }
 
-    /** Boost for volume levelling, in millibels; 0 switches it off. */
-    fun boost(millibels: Int) {
-        boostMillibels = millibels.coerceAtLeast(0)
-        refresh()
-    }
 
     /** The output changed (Bluetooth connected, headphones out): start again on the new route. */
     fun rerouted() {
@@ -61,22 +51,10 @@ class AudioEffects(context: Context, private val sessionId: Int) {
         } else {
             widen = free(widen)
         }
-        if (boostMillibels > 0 && !bluetooth) {
-            val l = loudness ?: create { LoudnessEnhancer(sessionId) }?.also { loudness = it }
-            l?.let {
-                runCatching {
-                    it.setTargetGain(boostMillibels)
-                    it.enabled = true
-                }
-            }
-        } else {
-            loudness = free(loudness)
-        }
     }
 
     private fun drop() {
         widen = free(widen)
-        loudness = free(loudness)
     }
 
     private fun <T : AudioEffect> create(make: () -> T): T? = runCatching(make).getOrNull()

@@ -246,18 +246,19 @@ fun GroupedSection(
     footer: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val readable = com.nimaa.hidara.ui.theme.LocalReadableSettings.current
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         header?.let {
             Text(
                 it.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight(500)),
-                color = hidara.fg2,
+                color = if (readable) hidara.fg1 else hidara.fg2,
                 modifier = Modifier.padding(start = 16.dp, bottom = 7.dp),
             )
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(hidara.bg1), content = content)
         footer?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = hidara.fg2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall, color = if (readable) hidara.fg1 else hidara.fg2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp))
         }
     }
 }
@@ -289,9 +290,10 @@ fun GroupRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val readable = com.nimaa.hidara.ui.theme.LocalReadableSettings.current
     Column(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 16.dp, end = 14.dp, top = 9.dp, bottom = 9.dp),
+            Modifier.fillMaxWidth().heightIn(min = if (readable) 60.dp else 50.dp).padding(start = 16.dp, end = 14.dp, top = if (readable) 12.dp else 9.dp, bottom = if (readable) 12.dp else 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
@@ -300,10 +302,14 @@ fun GroupRow(
             }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
-                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = hidara.fg2) }
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (readable) hidara.fg1 else hidara.fg2) }
             }
             value?.let {
-                Text(it, style = MaterialTheme.typography.bodyLarge, color = hidara.fg2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
+                Text(it, style = if (readable) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                    color = if (readable) hidara.fg1 else hidara.fg2,
+                    maxLines = if (readable) Int.MAX_VALUE else 1,
+                    overflow = if (readable) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp).then(if (readable) Modifier.weight(.65f, fill = false) else Modifier))
             }
             trailing?.invoke(this)
             if (chevron) {

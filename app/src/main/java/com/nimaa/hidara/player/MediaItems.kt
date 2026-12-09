@@ -43,6 +43,7 @@ object MediaItems {
                             ARTIST_IDS to song.artists.joinToString(SEP) { it.id.orEmpty() },
                             ALBUM_ID to song.album?.id,
                             IS_VIDEO to song.isVideo,
+                            "audioTrack" to song.audioTrack,
                             LOCAL_URI to song.localUri,
                             AUTOPLAY to autoplay,
                         ),
@@ -67,6 +68,7 @@ object MediaItems {
             durationMs = meta.durationMs,
             thumbnail = meta.artworkUri?.toString(),
             isVideo = extras?.getBoolean(IS_VIDEO) == true,
+            audioTrack = extras?.get("audioTrack") as? Boolean,
             localUri = extras?.getString(LOCAL_URI),
         )
     }

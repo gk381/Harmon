@@ -52,12 +52,14 @@ interface SongDao {
     @Query(
         """UPDATE songs SET title = :title, artistNames = :artistNames, artistIds = :artistIds,
            albumTitle = COALESCE(:albumTitle, albumTitle), albumId = COALESCE(:albumId, albumId),
-           durationMs = COALESCE(:durationMs, durationMs), thumbnail = COALESCE(:thumbnail, thumbnail)
+           durationMs = COALESCE(:durationMs, durationMs), thumbnail = COALESCE(:thumbnail, thumbnail),
+           audioTrack = COALESCE(:audioTrack, audioTrack),
+           isVideo = CASE WHEN :audioTrack IS NULL THEN isVideo WHEN :audioTrack = 1 THEN 0 ELSE 1 END
            WHERE id = :id""",
     )
     suspend fun refresh(
         id: String, title: String, artistNames: String, artistIds: String,
-        albumTitle: String?, albumId: String?, durationMs: Long?, thumbnail: String?,
+        albumTitle: String?, albumId: String?, durationMs: Long?, thumbnail: String?, audioTrack: Boolean?,
     )
 
     @Query("UPDATE songs SET likedAt = :at, likeChangedAt = :now, likeDirty = 1 WHERE id = :id")
@@ -342,7 +344,7 @@ interface SearchDao {
         SongEntity::class, PlayEntity::class, PlaylistEntity::class, PlaylistSongEntity::class,
         SavedAlbumEntity::class, SavedArtistEntity::class, DownloadEntity::class, LyricsEntity::class, SearchEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class HidaraDb : RoomDatabase() {
@@ -356,7 +358,7 @@ abstract class HidaraDb : RoomDatabase() {
 
     companion object {
         fun open(context: Context): HidaraDb =
-            Room.databaseBuilder(context, HidaraDb::class.java, "hidara.db").addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, HidaraDb::class.java, "hidara.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }
 
@@ -389,5 +391,12 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE saved_albums ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1")
         db.execSQL("ALTER TABLE saved_artists ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE saved_artists ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE songs ADD COLUMN audioTrack INTEGER")
+        db.execSQL("UPDATE songs SET audioTrack = 0 WHERE isVideo = 1")
     }
 }

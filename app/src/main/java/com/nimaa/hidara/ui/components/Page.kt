@@ -107,6 +107,7 @@ fun TabPage(
     /** Pull down to refresh, when set. */
     onRefresh: (() -> Unit)? = null,
     refreshing: Boolean = false,
+    pageBrush: androidx.compose.ui.graphics.Brush? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val backdrop = rememberGlassBackdrop()
@@ -122,7 +123,9 @@ fun TabPage(
         val list = @Composable {
         LazyColumn(
             state = state,
-            modifier = Modifier.fillMaxSize().glassSource(backdrop).background(hidara.bg0),
+            modifier = Modifier.fillMaxSize().glassSource(backdrop).then(
+                if (pageBrush != null) Modifier.background(pageBrush) else Modifier.background(hidara.bg0)
+            ),
             contentPadding = PaddingValues(bottom = bottom + 24.dp),
         ) {
             item(key = "large-title") {
@@ -133,7 +136,7 @@ fun TabPage(
                             title,
                             style = MaterialTheme.typography.displayLarge,
                             color = hidara.fg0,
-                            maxLines = 1,
+                            maxLines = if (com.nimaa.hidara.ui.theme.LocalReadableSettings.current) Int.MAX_VALUE else 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )

@@ -6,6 +6,7 @@ import com.nimaa.hidara.data.model.ArtistItem
 import com.nimaa.hidara.data.model.ArtistPage
 import com.nimaa.hidara.data.model.ArtistRef
 import com.nimaa.hidara.data.model.MusicItem
+import com.nimaa.hidara.data.model.MusicOnly
 import com.nimaa.hidara.data.model.NextPage
 import com.nimaa.hidara.data.model.PlaylistItem
 import com.nimaa.hidara.data.model.PlaylistPage
@@ -24,22 +25,29 @@ import kotlinx.coroutines.async
 import kotlinx.serialization.json.JsonElement
 
 /** YouTube Music's pages as hidara's models. */
-class YouTubeMusic(val api: InnerTube) {
+class YouTubeMusic(val api: InnerTube, private val musicOnly: () -> Boolean = { false }) {
+    val strictMusic: Boolean get() = musicOnly()
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Searches already made or under way, so a search started while typing is ready on Enter. */
     private val searches = ConcurrentHashMap<Pair<String, SearchFilter>, Pair<Long, Deferred<SearchPage>>>()
 
     suspend fun search(query: String, filter: SearchFilter = SearchFilter.All): SearchPage {
-        val key = query.trim().lowercase() to filter
+        val effective = MusicOnly.filter(filter, strictMusic)
+        val key = query.trim().lowercase() to effective
         val now = System.currentTimeMillis()
         val kept = searches[key]?.takeIf { now - it.first < SEARCH_TTL_MS && !it.second.isCancelled }
-        val job = kept?.second ?: background.async { fetchSearch(query.trim(), filter) }.also {
+        val job = kept?.second ?: background.async { fetchSearch(query.trim(), effective) }.also {
             if (searches.size > 40) searches.clear()
             searches[key] = now to it
         }
         return try {
-            job.await()
+            val page = MusicOnly.search(job.await(), strictMusic)
+            if (strictMusic && effective == SearchFilter.All && page.top !is Song && page.shelves.none { shelf -> shelf.items.any { it is Song } }) {
+                val audio = try { search(query, SearchFilter.Songs) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { SearchPage() }
+                val songs = (listOfNotNull(audio.top) + audio.shelves.flatMap { it.items }).filterIsInstance<Song>().distinctBy { it.id }
+                if (songs.isEmpty()) page else page.copy(shelves = listOf(Shelf("Songs", songs)) + page.shelves)
+            } else page
         } catch (e: Exception) {
             searches.remove(key)
             throw e
@@ -49,9 +57,9 @@ class YouTubeMusic(val api: InnerTube) {
     /** A search that has already finished, or null. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun cached(query: String, filter: SearchFilter = SearchFilter.All): SearchPage? {
-        val (at, job) = searches[query.trim().lowercase() to filter] ?: return null
+        val (at, job) = searches[query.trim().lowercase() to MusicOnly.filter(filter, strictMusic)] ?: return null
         if (System.currentTimeMillis() - at > SEARCH_TTL_MS || !job.isCompleted || job.isCancelled) return null
-        return runCatching { job.getCompleted() }.getOrNull()
+        return runCatching { MusicOnly.search(job.getCompleted(), strictMusic) }.getOrNull()
     }
 
     /** Starts a search without waiting for it (while the person is still typing). */
@@ -77,7 +85,9 @@ class YouTubeMusic(val api: InnerTube) {
             section.at("itemSectionRenderer", "contents").arr?.mapNotNullTo(loose) { Parse.item(it) }
         }
         if (loose.isNotEmpty()) shelves += groupByKind(loose.distinctBy { it.id }.filter { it.id != top?.id })
-        return SearchPage(top, shelves)
+        // The provider's Songs-only endpoint is positive evidence for otherwise unlabelled tracks.
+        fun confirmed(item: MusicItem): MusicItem = if (filter == SearchFilter.Songs && item is Song && !item.isVideo && item.audioTrack == null) item.copy(audioTrack = true) else item
+        return SearchPage(top?.let(::confirmed), shelves.map { it.copy(items = it.items.map(::confirmed)) })
     }
 
     private fun groupByKind(items: List<MusicItem>): List<Shelf> {
@@ -99,12 +109,12 @@ class YouTubeMusic(val api: InnerTube) {
     suspend fun suggestions(input: String): Suggestions {
         if (input.isBlank()) return Suggestions()
         val response = api.suggestions(input)
-        return Suggestions(
+        return MusicOnly.suggestions(Suggestions(
             texts = response.findAll("searchSuggestionRenderer").mapNotNull { it.at("suggestion").text }.distinct(),
             items = response.findAll("musicResponsiveListItemRenderer")
                 .mapNotNull { Parse.responsiveItem(buildJsonObjectOf("musicResponsiveListItemRenderer", it)) }
                 .distinctBy { it.id },
-        )
+        ), strictMusic)
     }
 
     private fun buildJsonObjectOf(key: String, value: JsonElement): JsonElement =
@@ -118,13 +128,13 @@ class YouTubeMusic(val api: InnerTube) {
         val shelves = list.at("contents").arr.orEmpty().mapNotNull { Parse.shelf(it) }.toMutableList()
         var token = Parse.continuationToken(list)
         repeat(pages - 1) {
-            val next = token ?: return shelves
-            val more = runCatching { api.continuation("browse", next) }.getOrNull() ?: return shelves
+            val next = token ?: return MusicOnly.shelves(shelves, strictMusic)
+            val more = runCatching { api.continuation("browse", next) }.getOrNull() ?: return MusicOnly.shelves(shelves, strictMusic)
             val cont = more.at("continuationContents", "sectionListContinuation")
             shelves += cont.at("contents").arr.orEmpty().mapNotNull { Parse.shelf(it) }
             token = Parse.continuationToken(cont)
         }
-        return shelves
+        return MusicOnly.shelves(shelves, strictMusic)
     }
 
     private fun category(node: JsonElement?): com.nimaa.hidara.data.model.Category? {
@@ -146,7 +156,7 @@ class YouTubeMusic(val api: InnerTube) {
         val shortcuts = all.firstOrNull { it.at("gridRenderer") != null }
             .at("gridRenderer", "items").arr.orEmpty().mapNotNull { category(it) }
         val moods = all.flatMap { s -> s.at("musicCarouselShelfRenderer", "contents").arr.orEmpty().mapNotNull { category(it) } }
-        return com.nimaa.hidara.data.model.ExplorePage(shortcuts, moods, all.mapNotNull { Parse.shelf(it) })
+        return com.nimaa.hidara.data.model.ExplorePage(shortcuts, moods, MusicOnly.shelves(all.mapNotNull { Parse.shelf(it) }, strictMusic))
     }
 
     /** Every mood and genre, in YouTube Music's groups ("Moods & moments", "Genres"). */
@@ -160,7 +170,7 @@ class YouTubeMusic(val api: InnerTube) {
 
     /** The shelves on a category page: a mood, a genre, New releases, Charts. */
     suspend fun categoryPage(browseId: String, params: String?): List<Shelf> =
-        sections(api.browse(browseId, params)).mapNotNull { Parse.shelf(it) }
+        MusicOnly.shelves(sections(api.browse(browseId, params)).mapNotNull { Parse.shelf(it) }, strictMusic)
 
     suspend fun album(browseId: String): AlbumPage {
         val response = api.browse(browseId)
@@ -190,7 +200,7 @@ class YouTubeMusic(val api: InnerTube) {
         val others = response.findAll("musicCarouselShelfRenderer").flatMap { carousel ->
             carousel.at("contents").arr.orEmpty().mapNotNull { Parse.twoRowItem(it) as? AlbumItem }
         }
-        return AlbumPage(album, songs, description, others)
+        return AlbumPage(album, MusicOnly.songs(songs, strictMusic), description, others)
     }
 
     suspend fun artist(browseId: String): ArtistPage {
@@ -212,12 +222,12 @@ class YouTubeMusic(val api: InnerTube) {
             artist = ArtistItem(browseId, name, null, picture),
             description = header.at("description").text,
             subscribers = header.at("subscriptionButton", "subscribeButtonRenderer", "subscriberCountText").text,
-            shelves = shelves,
+            shelves = MusicOnly.shelves(shelves, strictMusic),
             radioId = radio,
         )
     }
 
-    suspend fun playlist(id: String, maxSongs: Int = 500): PlaylistPage {
+    suspend fun playlist(id: String, maxSongs: Int = 500, unfiltered: Boolean = false): PlaylistPage {
         val browseId = if (id.startsWith("VL")) id else "VL$id"
         val response = api.browse(browseId)
         val header = response.find("musicResponsiveHeaderRenderer")
@@ -246,7 +256,7 @@ class YouTubeMusic(val api: InnerTube) {
         val second = header.at("secondSubtitle").text ?: header.at("secondSubtitle", "runs").text
         return PlaylistPage(
             playlist = PlaylistItem(browseId.removePrefix("VL"), title, header.at("subtitle").text, cover),
-            songs = songs,
+            songs = MusicOnly.songs(songs, strictMusic && !unfiltered),
             author = header.at("facepile", "avatarStackViewModel", "text", "content").str
                 ?: header.at("straplineTextOne").text,
             count = second,
@@ -254,7 +264,7 @@ class YouTubeMusic(val api: InnerTube) {
     }
 
     /** Up next for a song (a radio when [playlistId] is null), plus where its lyrics and related live. */
-    suspend fun next(videoId: String?, playlistId: String? = null, params: String? = null): NextPage {
+    suspend fun next(videoId: String?, playlistId: String? = null, params: String? = null, unfiltered: Boolean = false): NextPage {
         val response = api.next(videoId, playlistId, params)
         val tabs = response.at("contents", "singleColumnMusicWatchNextResultsRenderer", "tabbedRenderer",
             "watchNextTabbedResultsRenderer", "tabs").arr.orEmpty()
@@ -267,7 +277,7 @@ class YouTubeMusic(val api: InnerTube) {
             val list = endpoint.at("playlistId").str ?: return@mapNotNull null
             Tuner(label, list, endpoint.at("params").str)
         }.filter { it.label != "All" }
-        return NextPage(songs, lyricsBrowseId = tabBrowse(1), relatedBrowseId = tabBrowse(2), tuners = tuners)
+        return NextPage(MusicOnly.songs(songs, strictMusic && !unfiltered), lyricsBrowseId = tabBrowse(1), relatedBrowseId = tabBrowse(2), tuners = tuners)
     }
 
     /** Plain lyrics as YouTube Music shows them, with their source line. */
@@ -280,7 +290,7 @@ class YouTubeMusic(val api: InnerTube) {
 
     suspend fun related(relatedBrowseId: String): List<Shelf> {
         val response = api.browse(relatedBrowseId)
-        return response.at("contents", "sectionListRenderer", "contents").arr.orEmpty().mapNotNull { Parse.shelf(it) }
+        return MusicOnly.shelves(response.at("contents", "sectionListRenderer", "contents").arr.orEmpty().mapNotNull { Parse.shelf(it) }, strictMusic)
     }
 
     companion object {
@@ -288,5 +298,5 @@ class YouTubeMusic(val api: InnerTube) {
     }
 
     /** The full metadata for one song, for links opened from outside the app. */
-    suspend fun song(videoId: String): Song? = next(videoId).songs.firstOrNull { it.id == videoId }
+    suspend fun song(videoId: String): Song? = next(videoId, unfiltered = true).songs.firstOrNull { it.id == videoId }
 }

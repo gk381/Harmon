@@ -20,9 +20,9 @@ internal class HybridRecommendations(
         val original = async { attempt { music.next(seed.id) }?.songs.orEmpty() }
         val related = async { attempt { withTimeoutOrNull(3500L) {
             val likes = profile.favouriteSongs.filter { it.id in profile.liked && it.id !in profile.removed }
-            discovery.likedSuggestions(likes, false, excluded = profile.removed + profile.skippedRadio)
+            discovery.likedSuggestions(likes, music.strictMusic, excluded = profile.removed + profile.skippedRadio)
         } }.orEmpty() }
-        val context = async { attempt { withTimeoutOrNull(3500L) { taste.candidates(false, seed) } } }
+        val context = async { attempt { withTimeoutOrNull(3500L) { taste.candidates(music.strictMusic, seed) } } }
         val base = original.await()
         val likedRadio = related.await()
         val extra = context.await()
@@ -43,9 +43,9 @@ internal class HybridRecommendations(
     suspend fun discoveryMix(): List<Song> = coroutineScope {
         val profile = intelligence.safeSnapshot()
         val likes = profile.favouriteSongs.filter { it.id in profile.liked && it.id !in profile.removed }
-        val latest = async { attempt { withTimeoutOrNull(6000L) { discovery.latest(DiscoveryPolicy.artists(likes, false), false) } }.orEmpty() }
-        val trending = async { attempt { withTimeoutOrNull(6000L) { discovery.trending(false) } }.orEmpty() }
-        val similar = async { attempt { withTimeoutOrNull(6000L) { discovery.likedSuggestions(likes, false, excluded = profile.removed + profile.skippedRadio) } }.orEmpty() }
+        val latest = async { attempt { withTimeoutOrNull(6000L) { discovery.latest(DiscoveryPolicy.artists(likes, music.strictMusic), music.strictMusic) } }.orEmpty() }
+        val trending = async { attempt { withTimeoutOrNull(6000L) { discovery.trending(music.strictMusic) } }.orEmpty() }
+        val similar = async { attempt { withTimeoutOrNull(6000L) { discovery.likedSuggestions(likes, music.strictMusic, excluded = profile.removed + profile.skippedRadio) } }.orEmpty() }
         val merged = intelligence.fuse(listOf(latest.await(), similar.await(), trending.await()), listOf(1.6, 1.8, .7))
         intelligence.rankProfile(profile, merged.filterNot { it.id in profile.seen || it.id in profile.skippedRadio }, Mode.Home, limit = 30)
     }

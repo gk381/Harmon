@@ -36,6 +36,7 @@ object QueueStore {
                 song.thumbnail?.let { put("thumb", it) }
                 song.localUri?.let { put("local", it) }
                 put("video", song.isVideo)
+                song.audioTrack?.let { put("audioTrack", it) }
                 put("autoplay", autoplay)
             }
         }
@@ -59,6 +60,7 @@ object QueueStore {
                 thumbnail = s("thumb"),
                 localUri = s("local"),
                 isVideo = o["video"]?.jsonPrimitive?.booleanOrNull == true,
+                audioTrack = o["audioTrack"]?.jsonPrimitive?.booleanOrNull,
             ) to (o["autoplay"]?.jsonPrimitive?.booleanOrNull == true)
         }
         SavedQueue(

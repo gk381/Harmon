@@ -378,6 +378,7 @@ class Mixes(
         song.durationMs?.let { put("duration", it) }
         song.thumbnail?.let { put("thumb", it) }
         put("video", song.isVideo)
+                song.audioTrack?.let { put("audioTrack", it) }
     }
 
     private fun decodeSong(o: JsonObject): Song? {
@@ -394,6 +395,7 @@ class Mixes(
             durationMs = o["duration"]?.jsonPrimitive?.longOrNull,
             thumbnail = s("thumb"),
             isVideo = o["video"]?.jsonPrimitive?.booleanOrNull == true,
+                audioTrack = o["audioTrack"]?.jsonPrimitive?.booleanOrNull,
         )
     }
 

@@ -239,7 +239,7 @@ class YtmSync(
     }
 
     private suspend fun readLikes() {
-        val liked = music.playlist("LM", maxSongs = 1000).songs
+        val liked = music.playlist("LM", maxSongs = 1000, unfiltered = true).songs
         val known = library.db.songs().getAll(liked.map { it.id }).associateBy { it.id }
         val now = System.currentTimeMillis()
         liked.forEachIndexed { i, song ->

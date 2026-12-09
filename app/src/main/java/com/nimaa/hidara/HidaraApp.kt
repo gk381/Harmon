@@ -131,10 +131,9 @@ class AppGraph(private val app: Application) {
     val settings = Settings(app, scope)
     val db = HidaraDb.open(app)
     val library = Library(db)
-    val scrobbler = com.nimaa.hidara.data.scrobble.Scrobbler(app, scope, http)
     val account = AccountStore(app)
     val innerTube = InnerTube(http, auth = { account.current }, onCookies = account::refresh)
-    val music = YouTubeMusic(innerTube)
+    val music = YouTubeMusic(innerTube) { settings.prefs.value.musicOnly }
     val bestParts = com.nimaa.hidara.data.innertube.BestParts(innerTube)
     val lyricsTranslator = com.nimaa.hidara.data.lyrics.LyricsTranslator(http)
     /** Proof for YouTube that a real browser is asking, for connections it walls off (VPNs). */
@@ -175,7 +174,7 @@ class AppGraph(private val app: Application) {
     val downloads = Downloads(app, library)
     val ytm = YtmSync(scope, innerTube, music, account, library, settings)
     internal val recommendationFeedback = com.nimaa.hidara.data.intelligence.RecommendationFeedback(app)
-    internal val intelligence = com.nimaa.hidara.data.intelligence.MusicIntelligence(db, java.io.File(app.filesDir, "harmon-taste-model.bin"), feedback = recommendationFeedback)
+    internal val intelligence = com.nimaa.hidara.data.intelligence.MusicIntelligence(db, java.io.File(app.filesDir, "harmon-taste-model.bin"), feedback = recommendationFeedback, musicOnly = { settings.prefs.value.musicOnly })
     internal val recommendations = com.nimaa.hidara.data.intelligence.HybridRecommendations(music, intelligence,
         com.nimaa.hidara.data.intelligence.OnlineDiscovery(music),
         com.nimaa.hidara.data.intelligence.OnlineTasteSources(music, device, library, recommendationFeedback), recommendationFeedback)

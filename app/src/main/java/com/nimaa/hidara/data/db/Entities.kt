@@ -30,6 +30,7 @@ data class SongEntity(
     /** When the like (or the un-like) last changed, and whether the account hasn't heard of it yet. */
     val likeChangedAt: Long = 0,
     val likeDirty: Boolean = false,
+    val audioTrack: Boolean? = null,
 ) {
     fun toSong() = Song(
         id = id,
@@ -41,6 +42,7 @@ data class SongEntity(
         durationMs = durationMs,
         thumbnail = thumbnail,
         isVideo = isVideo,
+        audioTrack = audioTrack,
         localUri = localUri,
     )
 
@@ -55,6 +57,7 @@ data class SongEntity(
             durationMs = song.durationMs,
             thumbnail = song.thumbnail,
             isVideo = song.isVideo,
+            audioTrack = song.audioTrack,
             localUri = song.localUri,
             likedAt = likedAt,
         )

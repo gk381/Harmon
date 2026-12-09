@@ -17,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +58,8 @@ import kotlin.math.abs
 fun ExploreScreen() {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
-    val page = rememberLoad("explore") { graph.music.explore() }
+    val modePrefs by graph.settings.prefs.collectAsState()
+    val page = rememberLoad("explore" to modePrefs.musicOnly) { graph.music.explore() }
     val moods = rememberLoad("moods") { graph.music.moodsAndGenres() }
 
     TabPage(title = stringResource(R.string.tab_explore)) {
@@ -224,7 +227,8 @@ private fun Emblem(kind: Int, modifier: Modifier, order: Int = 0) {
 fun CategoryScreen(browseId: String, params: String?, title: String) {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
-    val shelves = rememberLoad(browseId + params) { graph.music.categoryPage(browseId, params?.ifBlank { null }) }
+    val modePrefs by graph.settings.prefs.collectAsState()
+    val shelves = rememberLoad((browseId + params) to modePrefs.musicOnly) { graph.music.categoryPage(browseId, params?.ifBlank { null }) }
     TabPage(title = title, onBack = { nav.back() }, actions = {}) {
         when (val state = shelves.state) {
             is Load.Loading -> item { Column(verticalArrangement = Arrangement.spacedBy(28.dp)) { repeat(3) { SkeletonShelf() } } }

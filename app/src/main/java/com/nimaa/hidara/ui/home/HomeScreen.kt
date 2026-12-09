@@ -118,10 +118,14 @@ fun HomeScreen(onSearch: () -> Unit) {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
     val account by graph.account.info.collectAsState()
-    val recent by graph.library.recent(16).collectAsState(emptyList())
-    val mixes by graph.mixes.mixes.collectAsState()
+    val recentRaw by graph.library.recent(16).collectAsState(emptyList())
+    val mixesRaw by graph.mixes.mixes.collectAsState()
+    val settings by graph.settings.prefs.collectAsState()
+    val strict = settings.musicOnly
+    val recent = com.nimaa.hidara.data.model.MusicOnly.songs(recentRaw, strict)
+    val mixes = mixesRaw.map { it.copy(songs = com.nimaa.hidara.data.model.MusicOnly.songs(it.songs, strict)) }.filter { it.songs.isNotEmpty() }
     val recommendationFeedback by graph.recommendationFeedback.state.collectAsState()
-    val home = rememberLoad(account?.name) { graph.intelligence.home(graph.music.home()) }
+    val home = rememberLoad(account?.name to strict) { graph.intelligence.home(graph.music.home()) }
     var menuFor by remember { mutableStateOf<Song?>(null) }
     var asking by remember { mutableStateOf(false) }
     menuFor?.let { SongMenu(it, onDismiss = { menuFor = null }) }
@@ -180,7 +184,7 @@ fun HomeScreen(onSearch: () -> Unit) {
                 ErrorState(state.message, home.retry)
             }
             is Load.Ready -> {
-                val shelves = state.value.map { shelf ->
+                val shelves = com.nimaa.hidara.data.model.MusicOnly.shelves(state.value, strict).map { shelf ->
                     shelf.copy(items = shelf.items.filterNot { it is Song && it.id in recommendationFeedback.removed })
                 }.filter { it.items.isNotEmpty() }
                 if (shelves.isEmpty() && recent.isEmpty()) {

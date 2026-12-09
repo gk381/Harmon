@@ -94,6 +94,9 @@ private val FILTERS = listOf(
 fun SearchScreen() {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
+    val settings by graph.settings.prefs.collectAsState()
+    val strict = settings.musicOnly
+    val availableFilters = FILTERS.filter { !strict || it.first != SearchFilter.Videos }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
@@ -134,7 +137,8 @@ fun SearchScreen() {
 
     // Suggestions and instant results as you type; a longer pause starts the full search,
     // so it's usually there already when Search is pressed
-    LaunchedEffect(query, submitted) {
+    LaunchedEffect(query, submitted, strict) {
+        suggestions = Suggestions()
         if (submitted != null || query.isBlank()) {
             suggestions = Suggestions()
             return@LaunchedEffect
@@ -145,7 +149,7 @@ fun SearchScreen() {
         graph.music.prefetch(query)
     }
     // The Songs tab, ready before it's tapped
-    LaunchedEffect(submitted) { submitted?.let { graph.music.prefetch(it, SearchFilter.Songs) } }
+    LaunchedEffect(submitted, strict) { submitted?.let { graph.music.prefetch(it, SearchFilter.Songs) } }
 
     val onItem: (MusicItem) -> Unit = { item ->
         graph.scope.launch { graph.library.rememberSearch(query.trim()) }
@@ -170,14 +174,14 @@ fun SearchScreen() {
         when {
             q != null -> {
                 item(key = "filters") {
-                    SegmentPills(FILTERS.map { it.first }, filter, label = { f -> stringResource(FILTERS.first { it.first == f }.second) }, onSelect = { filter = it })
+                    SegmentPills(availableFilters.map { it.first }, com.nimaa.hidara.data.model.MusicOnly.filter(filter, strict), label = { f -> stringResource(FILTERS.first { it.first == f }.second) }, onSelect = { filter = it })
                     Spacer(Modifier.height(8.dp))
                 }
                 item(key = "results-$q-$filter") {
-                    Results(q, filter, onMore = { menuFor = it })
+                    Results(q, com.nimaa.hidara.data.model.MusicOnly.filter(filter, strict), onMore = { menuFor = it })
                 }
             }
-            query.isNotBlank() -> suggestionItems(query, suggestions, recent, onPick = ::submit, onItem = onItem)
+            query.isNotBlank() -> suggestionItems(query, com.nimaa.hidara.data.model.MusicOnly.suggestions(suggestions, strict), recent, onPick = ::submit, onItem = onItem)
             else -> {
                 if (recent.isNotEmpty()) {
                     item(key = "recent-head") {
@@ -288,13 +292,14 @@ private fun Results(query: String, filter: SearchFilter, onMore: (Song) -> Unit)
     val nav = LocalNav.current
     val current by graph.player.current.collectAsState()
     val playing by graph.player.isPlaying.collectAsState()
-    val results = rememberLoad(query to filter, ready = { graph.music.cached(query, filter) }) { graph.music.search(query, filter) }
+    val prefs by graph.settings.prefs.collectAsState()
+    val results = rememberLoad(Triple(query, filter, prefs.musicOnly), ready = { graph.music.cached(query, filter) }) { graph.music.search(query, filter) }
 
     when (val state = results.state) {
         is Load.Loading -> SkeletonRows(8)
         is Load.Failed -> ErrorState(state.message, results.retry, Modifier.padding(top = 16.dp))
         is Load.Ready -> {
-            val page: SearchPage = state.value
+            val page: SearchPage = com.nimaa.hidara.data.model.MusicOnly.search(state.value, prefs.musicOnly)
             val shelves = page.shelves
             if (page.top == null && shelves.all { it.items.isEmpty() }) {
                 Text(

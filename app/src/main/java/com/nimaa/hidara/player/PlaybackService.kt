@@ -33,14 +33,12 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.nimaa.hidara.MainActivity
 import com.nimaa.hidara.R
 import com.nimaa.hidara.data.Prefs
-import com.nimaa.hidara.data.innertube.at
-import com.nimaa.hidara.data.innertube.str
 import com.nimaa.hidara.data.model.Song
+import com.nimaa.hidara.data.model.MusicOnly
+import kotlinx.coroutines.flow.first
 import com.nimaa.hidara.data.stream.BotCheckException
 import com.nimaa.hidara.data.stream.StreamUnavailableException
 import com.nimaa.hidara.graph
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.pow
 import androidx.media3.exoplayer.source.ShuffleOrder
 import com.nimaa.hidara.data.Transition
 import kotlinx.coroutines.Job
@@ -57,7 +55,7 @@ import kotlinx.coroutines.launch
 /**
  * Plays music in the background: one ExoPlayer, one media session (which gives
  * the notification, the lock screen, headphone buttons and Bluetooth for
- * free), and the things hidara adds on top: volume levelling, fades between
+ * free), and the things hidara adds on top: fades between
  * songs, autoplay, the sleep timer, beat haptics, history and YouTube Music
  * reporting.
  */
@@ -123,11 +121,9 @@ class PlaybackService : MediaSessionService() {
     private var lastAutoplayAttemptAt = 0L
     private var lastAutoplaySeed: String? = null
 
-    private var levelGain = 1f
     private var fadeGain = 1f
     /** The sleep timer's wind-down over its last minute. */
     private var sleepGain = 1f
-    private val loudness = ConcurrentHashMap<String, Float>()
 
 
     private val prefs: Prefs get() = graph.settings.prefs.value
@@ -233,6 +229,19 @@ class PlaybackService : MediaSessionService() {
         scope.launch { graph.library.likedIds.collectLatest { liked = it; refreshButtons() } }
         scope.launch { graph.settings.prefs.collectLatest(::applyEffects) }
         scope.launch {
+            graph.settings.prefs.map { it.musicOnly }.distinctUntilChanged().collect { enabled ->
+                autoplayJob?.cancel()
+                if (enabled) {
+                    // Keep the currently playing item uninterrupted; remove disallowed past and future entries.
+                    for (i in player.mediaItemCount - 1 downTo 0) {
+                        if (i != player.currentMediaItemIndex && !MusicOnly.allows(MediaItems.toSong(player.getMediaItemAt(i)), true)) player.removeMediaItem(i)
+                    }
+                }
+                lastAutoplaySeed = null
+                topUpAutoplay()
+            }
+        }
+        scope.launch {
             graph.settings.prefs.map { it.hiResOutput }.distinctUntilChanged().drop(1).collect(::rebuildPlayer)
         }
         scope.launch { PlayerHub.sleepAtSongEnd.collectLatest { player.pauseAtEndOfMediaItems = it } }
@@ -279,7 +288,7 @@ class PlaybackService : MediaSessionService() {
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
             mediaItems: MutableList<MediaItem>,
-        ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(mediaItems.map(MediaItems::restoreUri).toMutableList())
+        ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(mediaItems.filter { MusicOnly.allows(MediaItems.toSong(it), prefs.musicOnly) }.map(MediaItems::restoreUri).toMutableList())
 
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
             MediaSession.ConnectionResult.AcceptedResultBuilder(session)
@@ -316,11 +325,13 @@ class PlaybackService : MediaSessionService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val saved = graph.savedQueueBlocking()
                 ?: return Futures.immediateFailedFuture(UnsupportedOperationException("Nothing played yet"))
+            val (allowed, index) = MusicOnly.selection(saved.songs, saved.index) { MusicOnly.allows(it.first, prefs.musicOnly) }
+            if (allowed.isEmpty()) return Futures.immediateFailedFuture(UnsupportedOperationException("No allowed tracks"))
             return Futures.immediateFuture(
                 MediaSession.MediaItemsWithStartPosition(
-                    saved.songs.map { (song, auto) -> MediaItems.of(song, auto) },
-                    saved.index,
-                    saved.positionMs,
+                    allowed.map { (song, auto) -> MediaItems.of(song, auto) },
+                    index,
+                    if (allowed[index].first.id == saved.songs.getOrNull(saved.index)?.first?.id) saved.positionMs else 0L,
                 ),
             )
         }
@@ -350,8 +361,6 @@ class PlaybackService : MediaSessionService() {
             if (PlayerHub.sleepAtSongEnd.value && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 PlayerHub.sleepAtSongEnd.value = false
             }
-            listening?.let { song -> scope.launch { applyLevelling(song) } }
-            if (player.playWhenReady) listening?.let(graph.scrobbler::nowPlaying)
             topUpAutoplay()
             saveQueue()
             preloader.refresh()
@@ -380,7 +389,6 @@ class PlaybackService : MediaSessionService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             playing = isPlaying
             if (radioSession.playbackChanged(isPlaying, SystemClock.elapsedRealtime())) graph.recommendationFeedback.beginSession()
-            if (isPlaying) listening?.let(graph.scrobbler::nowPlaying)
             if (!isPlaying) saveQueue() else preloader.refresh()
             PlayerWidget.update(this@PlaybackService, player.currentMediaItem?.let(MediaItems::toSong), player.playWhenReady)
         }
@@ -390,7 +398,6 @@ class PlaybackService : MediaSessionService() {
             effects?.release()
             effects = AudioEffects(this@PlaybackService, audioSessionId).also {
                 it.apply(prefs)
-                it.boost(boostMillibels)
                 applyVolume()
             }
         }
@@ -603,7 +610,7 @@ class PlaybackService : MediaSessionService() {
             val down = if (continues) ((duration - position).toFloat() / window).coerceIn(0f, 1f) else 1f
             perceived(minOf(up, down))
         }
-        if (player.volume != (levelGain * fadeGain * sleepGain).coerceIn(0f, 1f)) applyVolume()
+        if (player.volume != (fadeGain * sleepGain).coerceIn(0f, 1f)) applyVolume()
     }
 
     /** Near the end of a song, with Crossfade or AutoMix on: is it time to bring the next one in? */
@@ -718,8 +725,6 @@ class PlaybackService : MediaSessionService() {
         effects?.apply(p)
     }
 
-    /** The levelling boost now asked of the system effect, kept to hand it to a new one. */
-    private var boostMillibels = 0
 
     private val routes = object : android.media.AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>) {
@@ -732,33 +737,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     private fun applyVolume() {
-        player.volume = (levelGain * fadeGain * sleepGain).coerceIn(0f, 1f)
+        player.volume = (fadeGain * sleepGain).coerceIn(0f, 1f)
     }
 
-    /**
-     * Volume levelling from YouTube's own loudness measurement: songs louder
-     * than its target come down, quiet ones go up a little (at most 6 dB).
-     */
-    private suspend fun applyLevelling(song: Song) {
-        if (!prefs.levelVolume || song.isLocalFile) {
-            levelGain = 1f
-            boostMillibels = 0
-            effects?.boost(0)
-            PlayerHub.levelling.value = null
-            applyVolume()
-            return
-        }
-        val db = loudness[song.id] ?: runCatching {
-            graph.innerTube.player(song.id).at("playerConfig", "audioConfig", "loudnessDb").str?.toFloatOrNull()
-        }.getOrNull()?.also { loudness[song.id] = it }
-        if (listening?.id != song.id) return
-        val change = -(db ?: 0f)
-        levelGain = if (change < 0) 10f.pow(change / 20f) else 1f
-        boostMillibels = if (change > 0) (minOf(change, 6f) * 100).toInt() else 0
-        effects?.boost(boostMillibels)
-        PlayerHub.levelling.value = db
-        applyVolume()
-    }
 
     /** Count what was heard of the song that just ended, as a play or a skip. */
     private fun finishListen(userTransition: Boolean = false) {
@@ -782,7 +763,6 @@ class PlaybackService : MediaSessionService() {
             graph.intelligence.listeningChanged()
             if (!skipped) graph.ytm.reportPlay(song)
         }
-        graph.scrobbler.scrobble(song, heard)
     }
 
     /** A connection that really reaches the internet, for background work like remaking mixes. */
@@ -811,7 +791,7 @@ class PlaybackService : MediaSessionService() {
             // A radio response must never append to a newly selected queue.
             if (player.currentMediaItem?.mediaId != current.mediaId || !prefs.autoplay || player.repeatMode != Player.REPEAT_MODE_OFF) return@launch
             val liveIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
-            val fresh = ranked.filter { it.id !in liveIds && !graph.recommendations.blocked(it.id) }
+            val fresh = ranked.filter { MusicOnly.allows(it, prefs.musicOnly) && it.id !in liveIds && !graph.recommendations.blocked(it.id) }
             if (fresh.isNotEmpty()) player.addMediaItems(fresh.map { MediaItems.of(it, autoplay = true) })
         }
     }
@@ -860,14 +840,17 @@ class PlaybackService : MediaSessionService() {
     }
 
     private suspend fun restoreQueue() {
+        graph.settings.ready.first { it }
         if (player.mediaItemCount > 0) return
         val saved = graph.savedQueue() ?: return
-        if (saved.songs.isEmpty()) return
+        if (saved.songs.isEmpty() || player.mediaItemCount > 0) return
+        val (allowed, index) = MusicOnly.selection(saved.songs, saved.index) { MusicOnly.allows(it.first, prefs.musicOnly) }
+        if (allowed.isEmpty()) return
         PlayerHub.source.value = saved.source
         player.setMediaItems(
-            saved.songs.map { (song, auto) -> MediaItems.of(song, auto) },
-            saved.index.coerceIn(0, saved.songs.size - 1),
-            saved.positionMs,
+            allowed.map { (song, auto) -> MediaItems.of(song, auto) },
+            index,
+            if (allowed[index].first.id == saved.songs.getOrNull(saved.index)?.first?.id) saved.positionMs else 0L,
         )
         // Not prepared: the session prepares when play is pressed, so launching costs no data
     }

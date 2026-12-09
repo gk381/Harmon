@@ -80,6 +80,11 @@ private fun qualityDetail(quality: StreamQuality, perSong: Boolean): String {
  */
 @Composable
 fun QualityScreen(which: QualityFor) {
+    com.nimaa.hidara.ui.theme.ReadableSettings { QualityContent(which) }
+}
+
+@Composable
+private fun QualityContent(which: QualityFor) {
     val graph = LocalContext.current.graph
     val nav = LocalNav.current
     val prefs by graph.settings.prefs.collectAsState()

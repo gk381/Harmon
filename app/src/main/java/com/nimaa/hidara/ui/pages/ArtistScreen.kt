@@ -71,7 +71,8 @@ fun ArtistScreen(id: String) {
     val graph = context.graph
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
-    val page = rememberLoad(id) { graph.music.artist(id) }
+    val modePrefs by graph.settings.prefs.collectAsState()
+    val page = rememberLoad(id to modePrefs.musicOnly) { graph.music.artist(id) }
     val following by graph.library.isArtistSaved(id).collectAsState(false)
     val current by graph.player.current.collectAsState()
     val playing by graph.player.isPlaying.collectAsState()

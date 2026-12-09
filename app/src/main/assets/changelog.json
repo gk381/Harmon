@@ -1,5 +1,70 @@
 [
   {
+    "version": "0.15.14",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Music Only mode",
+        "text": "Optional audio-only discovery, search and queue filter; known videos, podcasts and unclassified online tracks are excluded. Local files remain available."
+      }
+    ]
+  },
+  {
+    "version": "0.15.13",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Larger settings typography",
+        "text": "Clearer 18\u201322sp tile titles, 15sp status labels, 19sp setting rows and 16sp explanations; flexible rows and wrapping retain the modular zoom layout."
+      }
+    ]
+  },
+  {
+    "version": "0.15.12",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Modular glass settings",
+        "text": "Asymmetric feature cards, stacked pills and wide settings tiles."
+      },
+      {
+        "kind": "new",
+        "title": "Tile zoom transitions",
+        "text": "Open and close settings from the tapped tile using the mini player spring; keeps dashboard scroll position."
+      }
+    ]
+  },
+  {
+    "version": "0.15.11",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Compact glass settings",
+        "text": "A Control Center-inspired dashboard with short labels and dedicated detail pages."
+      },
+      {
+        "kind": "fixed",
+        "title": "Simplified audio settings",
+        "text": "Removed volume levelling and external listening integrations; kept equalizer, fades, playback history and recommendations."
+      }
+    ]
+  },
+  {
+    "version": "0.15.10",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "fixed",
+        "title": "Full-bleed Glass launcher icon",
+        "text": "Remove the extra dark padding around the glass icon, use high-resolution original PNG artwork, and retain the centered animated wordmark."
+      }
+    ]
+  },
+  {
     "version": "0.15.9",
     "date": "2026-12-09",
     "items": [

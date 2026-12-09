@@ -72,6 +72,11 @@ private const val SIGN_IN_URL =
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun SignInScreen() {
+    com.nimaa.hidara.ui.theme.ReadableSettings { SignInContent() }
+}
+
+@Composable
+private fun SignInContent() {
     val context = LocalContext.current
     val graph = context.graph
     val nav = LocalNav.current

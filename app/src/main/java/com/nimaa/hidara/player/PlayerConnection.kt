@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.nimaa.hidara.data.model.Song
+import com.nimaa.hidara.data.model.MusicOnly
 import com.nimaa.hidara.graph
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -125,11 +126,14 @@ class PlayerConnection(private val context: Context) {
     /** Replace the queue with [songs] and play from [start]. [source] names where they came from. */
     fun play(songs: List<Song>, start: Int = 0, source: String? = null, shuffle: Boolean = false, startMs: Long = 0) {
         if (songs.isEmpty()) return
-        PlayerHub.source.value = source
         withController { c ->
+            val (allowed, selected) = MusicOnly.selection(songs, start.coerceIn(songs.indices)) { MusicOnly.allows(it, context.graph.settings.prefs.value.musicOnly) }
+            if (allowed.isEmpty()) return@withController
+            PlayerHub.source.value = source
             c.shuffleModeEnabled = shuffle
-            val first = if (shuffle) songs.indices.random() else start.coerceIn(0, songs.size - 1)
-            c.setMediaItems(songs.map { MediaItems.of(it) }, first, startMs.coerceAtLeast(0))
+            val first = if (shuffle) allowed.indices.random() else selected
+            val position = if (!shuffle && allowed[first].id == songs.getOrNull(start)?.id) startMs.coerceAtLeast(0) else 0L
+            c.setMediaItems(allowed.map { MediaItems.of(it) }, first, position)
             c.prepare()
             c.play()
         }
@@ -139,16 +143,20 @@ class PlayerConnection(private val context: Context) {
     fun radio(song: Song) = play(listOf(song), source = null)
 
     fun playNext(songs: List<Song>) = withController { c ->
-        if (c.mediaItemCount == 0) return@withController play(songs)
-        c.addMediaItems(c.currentMediaItemIndex + 1, songs.map { MediaItems.of(it) })
+        val allowed = MusicOnly.songs(songs, context.graph.settings.prefs.value.musicOnly)
+        if (allowed.isEmpty()) return@withController
+        if (c.mediaItemCount == 0) return@withController play(allowed)
+        c.addMediaItems(c.currentMediaItemIndex + 1, allowed.map { MediaItems.of(it) })
     }
 
     fun addToQueue(songs: List<Song>) = withController { c ->
-        if (c.mediaItemCount == 0) return@withController play(songs)
+        val allowed = MusicOnly.songs(songs, context.graph.settings.prefs.value.musicOnly)
+        if (allowed.isEmpty()) return@withController
+        if (c.mediaItemCount == 0) return@withController play(allowed)
         // Before the autoplay songs, after anything chosen
         val firstAuto = (c.currentMediaItemIndex + 1 until c.mediaItemCount)
             .firstOrNull { MediaItems.isAutoplay(c.getMediaItemAt(it)) } ?: c.mediaItemCount
-        c.addMediaItems(firstAuto, songs.map { MediaItems.of(it) })
+        c.addMediaItems(firstAuto, allowed.map { MediaItems.of(it) })
     }
 
     fun toggle() = withController { c -> if (c.isPlaying) c.pause() else c.play() }

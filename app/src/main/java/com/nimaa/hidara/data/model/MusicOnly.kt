@@ -10,8 +10,17 @@ object MusicOnly {
     }
     fun allows(song: Song, enabled: Boolean): Boolean = !enabled || song.isLocalFile || (!song.isVideo && song.audioTrack == true)
     fun songs(songs: List<Song>, enabled: Boolean): List<Song> = if (!enabled) songs else songs.filter { allows(it, true) }
-    fun item(item: MusicItem, enabled: Boolean): Boolean = item !is Song || allows(item, enabled)
+    private fun nonMusicLabel(value: String?): Boolean = value?.trim()?.lowercase()?.let {
+        it in setOf("video", "videos", "music videos", "episode", "episodes", "podcast", "podcasts", "shorts")
+    } == true
+    fun item(item: MusicItem, enabled: Boolean): Boolean = !enabled || when (item) {
+        is Song -> allows(item, true)
+        is PlaylistItem -> !nonMusicLabel(item.subtitle)
+        is ArtistItem -> !nonMusicLabel(item.subtitle)
+        is AlbumItem -> true
+    }
     fun shelves(shelves: List<Shelf>, enabled: Boolean): List<Shelf> = if (!enabled) shelves else shelves.mapNotNull { shelf ->
+        if (nonMusicLabel(shelf.title)) return@mapNotNull null
         val items = shelf.items.filter { item(it, true) }
         if (items.isEmpty()) null else shelf.copy(items = items)
     }

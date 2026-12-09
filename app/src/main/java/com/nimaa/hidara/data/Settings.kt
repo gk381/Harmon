@@ -51,10 +51,10 @@ data class Prefs(
     val qualityWifi: StreamQuality = StreamQuality.High,
     val qualityMobile: StreamQuality = StreamQuality.Low,
     val downloadQuality: StreamQuality = StreamQuality.High,
-    val levelVolume: Boolean = true,
     val fadeSeconds: Int = 0,
     val transition: Transition = Transition.Fade,
     val autoplay: Boolean = true,
+    val musicOnly: Boolean = false,
     val haptics: Boolean = false,
     val bassPulse: Boolean = true,
     val lyricsSource: LyricsSource = LyricsSource.Auto,
@@ -115,10 +115,10 @@ class Settings(private val context: Context, scope: CoroutineScope) {
         val qualityWifi = stringPreferencesKey("quality_wifi")
         val qualityMobile = stringPreferencesKey("quality_mobile")
         val downloadQuality = stringPreferencesKey("download_quality")
-        val levelVolume = booleanPreferencesKey("level_volume")
         val fadeSeconds = intPreferencesKey("fade_seconds")
         val transition = stringPreferencesKey("transition")
         val autoplay = booleanPreferencesKey("autoplay")
+        val musicOnly = booleanPreferencesKey("music_only")
         val haptics = booleanPreferencesKey("haptics")
         val bassPulse = booleanPreferencesKey("bass_pulse")
         val lyricsSource = stringPreferencesKey("lyrics_source")
@@ -157,10 +157,10 @@ class Settings(private val context: Context, scope: CoroutineScope) {
             qualityWifi = StreamQuality.named(p[K.qualityWifi]) ?: d.qualityWifi,
             qualityMobile = StreamQuality.named(p[K.qualityMobile]) ?: d.qualityMobile,
             downloadQuality = StreamQuality.named(p[K.downloadQuality]) ?: d.downloadQuality,
-            levelVolume = p[K.levelVolume] ?: d.levelVolume,
             fadeSeconds = p[K.fadeSeconds] ?: d.fadeSeconds,
             transition = p.enum(K.transition, d.transition),
             autoplay = p[K.autoplay] ?: d.autoplay,
+            musicOnly = p[K.musicOnly] ?: d.musicOnly,
             haptics = p[K.haptics] ?: d.haptics,
             bassPulse = p[K.bassPulse] ?: d.bassPulse,
             lyricsSource = p.enum(K.lyricsSource, d.lyricsSource),
@@ -210,10 +210,10 @@ class Settings(private val context: Context, scope: CoroutineScope) {
                 p[K.qualityWifi] = next.qualityWifi.name
                 p[K.qualityMobile] = next.qualityMobile.name
                 p[K.downloadQuality] = next.downloadQuality.name
-                p[K.levelVolume] = next.levelVolume
                 p[K.fadeSeconds] = next.fadeSeconds
                 p[K.transition] = next.transition.name
                 p[K.autoplay] = next.autoplay
+                p[K.musicOnly] = next.musicOnly
                 p[K.haptics] = next.haptics
                 p[K.bassPulse] = next.bassPulse
                 p[K.lyricsSource] = next.lyricsSource.name
