@@ -1,0 +1,610 @@
+[
+  {
+    "version": "0.15.0",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "fixed",
+        "title": "Songs on V2Ray and other tunnels",
+        "text": "When YouTube won't serve a song over a slow or filtering tunnel (V2Ray and similar apps), hidara now finds it elsewhere instead of stopping."
+      },
+      {
+        "kind": "better",
+        "title": "Fuller mixes, quicker start",
+        "text": "Daily mixes hold about 30 songs, and they're remade while you listen instead of when hidara opens, so Home is ready at once."
+      }
+    ]
+  },
+  {
+    "version": "0.14.0",
+    "date": "2026-12-08",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Photos and links from hidara",
+        "text": "Posts from hidara can carry photos and links. Links show a preview card with a picture; tap a photo to see it whole, or a link to open it."
+      },
+      {
+        "kind": "better",
+        "title": "Read in peace",
+        "text": "Reading further up a chat, new messages no longer pull you down to the bottom. A down arrow shows how many came in; tap it to jump to the newest. At the bottom, the chat follows along as before."
+      }
+    ]
+  },
+  {
+    "version": "0.13.1",
+    "date": "2026-12-08",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Read on every device",
+        "text": "A chat you read on your phone counts as read on your PC too, and the other way round, so nothing shows as unread twice."
+      },
+      {
+        "kind": "better",
+        "title": "@all",
+        "text": "@all works like @everyone, for the hidara team to reach every member of the community at once."
+      },
+      {
+        "kind": "better",
+        "title": "Updates sooner",
+        "text": "hidara now looks for a new version every 5 minutes while it's open or playing, so updates reach you quickly."
+      }
+    ]
+  },
+  {
+    "version": "0.13.0",
+    "date": "2026-12-08",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Reactions",
+        "text": "Press and hold a message to react with 👍 ❤️ 😂 😮 😢 or 🙏, like WhatsApp. Reactions show under the message with a count; tap yours again to take it back."
+      },
+      {
+        "kind": "new",
+        "title": "Mentions",
+        "text": "Type @ in the community to pick someone by name, and they get notified. A message that mentions you stands out. hidara's team can write @everyone to reach every member at once."
+      },
+      {
+        "kind": "new",
+        "title": "Voice messages",
+        "text": "Tap the mic next to the box to record a voice message, up to a minute, in clear sound. Send it or delete it; it plays right in the chat on phones and PCs."
+      },
+      {
+        "kind": "new",
+        "title": "Chat notifications",
+        "text": "A notification when a friend messages you, or when someone mentions you or replies to you in the community. The rest of the community stays quiet. Choose what notifies in Friends settings › Notifications."
+      },
+      {
+        "kind": "new",
+        "title": "Light mode and colours",
+        "text": "Settings › Appearance: Dark, Light, or the same as your phone, and seven colours for the buttons, links and the playing song. Now Playing keeps the colours of the cover."
+      },
+      {
+        "kind": "better",
+        "title": "Ready for what comes next",
+        "text": "A message using something from a newer hidara than yours says so, with a button to check for updates, so nothing just goes missing."
+      },
+      {
+        "kind": "fixed",
+        "title": "Songs on a VPN",
+        "text": "When YouTube walls off a VPN with its “confirm you’re not a bot” check, hidara now proves it’s a real player the way a browser does, and falls back to JioSaavn at any quality, so songs keep playing. Switching a VPN on or off mid-queue no longer breaks the next songs."
+      },
+      {
+        "kind": "fixed",
+        "title": "Gap under the message box",
+        "text": "Scrolling a chat no longer shrinks the bar at the bottom and leaves an empty gap under the message box."
+      },
+      {
+        "kind": "fixed",
+        "title": "Closing the player",
+        "text": "With hidara closed and the music paused, the player in your notifications and quick settings can be swiped away again."
+      },
+      {
+        "kind": "fixed",
+        "title": "Swipe to reply on more phones",
+        "text": "Swiping a message to reply now works on phones where it didn't, such as some Samsung Galaxy A models."
+      },
+      {
+        "kind": "fixed",
+        "title": "Home crash",
+        "text": "Fixed a crash on Home when YouTube Music sent two shelves with the same name."
+      }
+    ]
+  },
+  {
+    "version": "0.12.1",
+    "date": "2026-12-08",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Reply to a message",
+        "text": "Swipe a message to the right to reply to it, or press and hold it and pick Reply. Your reply shows what it answers, and tapping that quote jumps back to it. Works in the community and in private chats."
+      },
+      {
+        "kind": "new",
+        "title": "Typing in the community",
+        "text": "Like a group chat: a typing bubble at the foot of the channel shows who's writing right now, and everyone there sees when you are. Private chats show “typing…” under the name."
+      },
+      {
+        "kind": "better",
+        "title": "Straight into #general",
+        "text": "Opening the community takes you right into #general. Every channel sits in a row along the top, so switching is one tap. Members and community info are in the corner."
+      },
+      {
+        "kind": "fixed",
+        "title": "Chat history",
+        "text": "Opening a community channel or a chat now always shows the messages from before, even when new ones arrived first, so a chat you had on your PC shows up here too."
+      }
+    ]
+  },
+  {
+    "version": "0.12.0",
+    "date": "2026-12-08",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Friends",
+        "text": "A new Friends tab. Pick an @handle and add friends: see who's online and what they're playing right now, live, and what they played last when they're away. Tap a friend's song to play it too. Profiles show when someone joined hidara, how many friends they have, what they've been playing and the Wrapped they share. Only friends see your listening, and you can turn that off."
+      },
+      {
+        "kind": "new",
+        "title": "Chat",
+        "text": "Message your friends, with text or song cards that play with a tap. The player stays at the bottom while you chat, and messages arrive within a second on your phone and PC alike. Links can't be sent; share songs with the song button."
+      },
+      {
+        "kind": "new",
+        "title": "The hidara community",
+        "text": "One place for everyone on hidara, with channels for news, help, bug reports, feature requests, music and anything else. Join or leave any time, and find people from the member list. Bug reports carry your app version and phone for you."
+      },
+      {
+        "kind": "new",
+        "title": "Your chats, kept",
+        "text": "hidara keeps chats on its server for 30 days so your devices stay in step, then clears them. Your phone keeps its own copy for good, and Friends settings backs them up to a file you can bring back later."
+      },
+      {
+        "kind": "new",
+        "title": "Report and block",
+        "text": "Report a message or a profile, or block someone, from their profile or a long press on the message. Blocked people can't find you, see your profile or message you, and they aren't told."
+      },
+      {
+        "kind": "better",
+        "title": "Member since",
+        "text": "Your profile now shows the day you joined hidara."
+      }
+    ]
+  },
+  {
+    "version": "0.11.0",
+    "date": "2026-12-08",
+    "items": [
+      {
+        "kind": "new",
+        "title": "8D",
+        "text": "A new 8D effect carries the song around your head. Each ear hears it at its own moment and its own brightness, the way a real head does, and a small room of echoes puts the sound around you instead of inside your head. Pick the path (round your head or ear to ear), how fast it turns, how much it rises and falls, which way it goes, and whether the bass stays in the middle. A dial shows where the sound is right now. It replaces Space. Best with headphones."
+      },
+      {
+        "kind": "better",
+        "title": "Sound effects while you listen",
+        "text": "The sound effects button on Now Playing now opens every control right there: presets, 8D, Tune (speed, pitch, reverb, bass, drive, stereo width) and a 10-band equalizer with faders you drag up and down. Every change is heard as you make it, without going to Settings."
+      },
+      {
+        "kind": "fixed",
+        "title": "Sound over Bluetooth again",
+        "text": "On some phones no sound came out over Bluetooth headphones or speakers while the song still moved along. Bluetooth plays again: the extra sound shaping now steps aside on Bluetooth and comes back on wired or the phone's own speaker."
+      }
+    ]
+  },
+  {
+    "version": "0.10.0",
+    "date": "2026-12-07",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Your Spotify, live",
+        "text": "Settings › Connect Spotify. Sign in on Spotify's own page and your Liked Songs and every playlist show up in Library › Your Spotify, as they are on Spotify right now, ready to bring in with one tap. Songs with a Spotify Canvas loop it behind the cover. The music itself still plays from YouTube Music. Only Spotify's sign-in is kept, sealed on this phone."
+      },
+      {
+        "kind": "new",
+        "title": "Quality for each connection",
+        "text": "Settings › Playback now has a page each for Wi-Fi, mobile data and downloads, with four choices: Max, High, Medium and Low, and how much data an hour each one uses. Max plays 256 kbps with your YouTube Music Premium and the best available without it. Mobile data starts on Medium."
+      },
+      {
+        "kind": "better",
+        "title": "Songs start sooner",
+        "text": "A song is found by a shorter route, so it starts sooner after you tap it, and the next one in the queue starts at once. Changing the quality no longer replays songs from an old copy: each quality keeps its own."
+      },
+      {
+        "kind": "better",
+        "title": "Lyrics that are easier to follow",
+        "text": "The lines ahead stay readable instead of fading out, the line being sung hands over more smoothly, and the lines sit a little closer together."
+      },
+      {
+        "kind": "better",
+        "title": "A steadier YouTube Music sign-in",
+        "text": "hidara now waits until you tap Use this account, so it never takes a half-finished sign-in, and it checks the account before keeping it. Signing out also clears Google's page, so you can sign in with another account."
+      },
+      {
+        "kind": "fixed",
+        "title": "Your Spotify opens in seconds",
+        "text": "Your Spotify could take half a minute to open, and Liked Songs sometimes never came. Both are fixed, and Liked Songs shows how many songs it has. Connecting no longer fails just because Spotify was slow to answer."
+      },
+      {
+        "kind": "new",
+        "title": "Pick up where your PC left off",
+        "text": "Signed in to your hidara account, Home offers the song your PC was playing, at the same spot: tap Continue and it carries on here."
+      },
+      {
+        "kind": "new",
+        "title": "Crossfade and AutoMix",
+        "text": "Settings › Playback › Fade between songs now also has Crossfade, where the next song comes in over the end of this one, and AutoMix, which starts the next song as the outro fades, lands it on the beat and keeps albums seamless."
+      },
+      {
+        "kind": "new",
+        "title": "Best part",
+        "text": "A dot on the seek bar marks the moment people replay most, and a Best part button takes you straight there."
+      },
+      {
+        "kind": "new",
+        "title": "Lyrics in your language",
+        "text": "Translation under each line, in 13 languages, and romanisation for Japanese, Korean, Chinese, Hindi, Russian and more. Pick up to four lines and share them as a card."
+      },
+      {
+        "kind": "new",
+        "title": "Hi-res, and what you're really hearing",
+        "text": "Settings › Hi-res output plays your 24-bit FLAC, ALAC and WAV files at full resolution, also to a USB DAC. Now Playing shows the real format, like FLAC · 24-bit · 96 kHz. A new Spatial effect widens the sound around you, and on Android 13 and later it follows your head with earbuds that support it."
+      },
+      {
+        "kind": "new",
+        "title": "Liked songs, downloaded by themselves",
+        "text": "Settings › Storage › Download liked songs. Everything you like is saved for offline on Wi-Fi, while the battery and storage are fine. Unlike a song and its download goes too."
+      },
+      {
+        "kind": "new",
+        "title": "Choose your YouTube Music profile",
+        "text": "If your Google account has more than one channel or a brand account, pick which one hidara uses, when you sign in or later in Settings › Profile."
+      },
+      {
+        "kind": "new",
+        "title": "Scrobbling",
+        "text": "Send what you play to Last.fm or ListenBrainz, from Settings. Plays made offline are kept and sent when you're back."
+      },
+      {
+        "kind": "new",
+        "title": "A home-screen player, and more on the lock screen",
+        "text": "A widget with the cover and play controls, which starts your last queue even with the app closed. The notification and lock screen gain like and shuffle buttons, and headphone and car buttons now reach a closed app."
+      },
+      {
+        "kind": "better",
+        "title": "Steadier on weak connections",
+        "text": "Songs stream in smaller pieces that pick up again after a drop, the next one to three songs are buffered ahead depending on your connection, and playback works on VPNs and tunnels."
+      },
+      {
+        "kind": "better",
+        "title": "Wrapped across your devices",
+        "text": "A song heard on your phone and synced from your PC counts once, and Wrapped shows how much you listened on each."
+      },
+      {
+        "kind": "better",
+        "title": "Privacy and terms",
+        "text": "Settings › About now links the privacy policy, the terms and a contact address."
+      },
+      {
+        "kind": "fixed",
+        "title": "Small fixes",
+        "text": "No crash when the last song in the queue plays. Covers fall back to another source when one fails, bios keep their line breaks, and going back can be interrupted."
+      }
+    ]
+  },
+  {
+    "version": "0.9.1",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Lite mode",
+        "text": "Settings › Performance › Lite mode, for phones that lag: plain backgrounds instead of glass, no moving covers, no glow on the lyrics and fewer animations. Everything else works the same. It starts on by itself on phones with little memory, and you can switch it either way."
+      }
+    ]
+  },
+  {
+    "version": "0.9.0",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "new",
+        "title": "A hidara account",
+        "text": "Make an account, or sign in, and your plays, likes, playlists, saved albums and artists, and your Wrapped follow you to every device, your phone and the PC app alike. Add a picture, a name and a bio. If you'd rather not, nothing changes: hidara works exactly as before without one. You'll be asked once, and it's always in Settings after that. If you forget your password, the recovery code shown when you made the account is the way back in."
+      },
+      {
+        "kind": "new",
+        "title": "Bring in Spotify playlists",
+        "text": "Library › Import from Spotify. Paste a public playlist or album link, watch hidara find each song on YouTube Music, check what turned up, and keep it as a playlist of your own. Spotify's page lists up to about a hundred songs of a playlist."
+      },
+      {
+        "kind": "new",
+        "title": "Edit any playlist",
+        "text": "Rename it, write a few words about it, choose its picture, add songs by searching, drag them into order or remove them. It all works the same on playlists you made, imported from Spotify or saved from YouTube Music."
+      },
+      {
+        "kind": "better",
+        "title": "Glassier glass",
+        "text": "The tab bar, the mini player and the round buttons are lighter and livelier, with light along the top and, on Android 13 and later, a lens at the edge that bends what's underneath."
+      },
+      {
+        "kind": "better",
+        "title": "Quicker to start",
+        "text": "hidara now ships with a profile of what it does when it opens and when you scroll, so the first launch after an update and the first scroll are smoother."
+      },
+      {
+        "kind": "fixed",
+        "title": "Fade between songs",
+        "text": "The fade now runs smoothly on its own beat and follows the curve the ear expects, so it can actually be heard, and a song that ends the queue fades out too."
+      }
+    ]
+  },
+  {
+    "version": "0.8.0",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Moving covers",
+        "text": "Albums that have a moving cover now play it: in Now Playing, on the album's page, on the card when you hold a song, and on the Top Picks posters on Home. They loop silently, play with the music, and pause when the app is in the background. Turn them off in Settings › Lyrics and look › Moving covers."
+      },
+      {
+        "kind": "new",
+        "title": "Top Picks as posters",
+        "text": "Your mixes on Home are tall posters you page through. A swipe always comes to rest on a card, the art drifts a little against your swipe, and the card in front plays its album's moving cover when it has one."
+      },
+      {
+        "kind": "better",
+        "title": "Hold to lift",
+        "text": "Hold a song, on Home too now, and it lifts out on its own card with its cover large, the actions following a beat behind. Tap outside or go back and it sinks away again."
+      },
+      {
+        "kind": "better",
+        "title": "Smoother pages",
+        "text": "Pages push in from the right over the one before, which slides back and dims, and the back swipe follows your finger. Home's shelves fade into place as they load instead of jumping, and the mood tiles in Explore draw their shapes in as they appear."
+      },
+      {
+        "kind": "fixed",
+        "title": "A steadier player",
+        "text": "The song title in Now Playing no longer bobs up and down when the lyric line under it changes length."
+      }
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Lyrics that move with the singer",
+        "text": "Lyrics run on a clock of their own that glides with the music instead of jumping in steps. Each word lights up as it's sung with a soft edge, the word being sung lifts a little off the line, and long held notes swell and glow. When the singing moves on, the lines don't slide as a block: each one follows a beat behind the one above, like a wave. Breaks in the singing open as three dots that fill as the break passes."
+      },
+      {
+        "kind": "new",
+        "title": "Now Playing, from the cover down",
+        "text": "The cover now runs edge to edge across the top and melts into its own colours, which carry on down the screen. Pull the player up from the mini player and it follows your finger, the cover growing out of the mini player's and flying back into it when you pull it down. Play and pause trade places with a soft blur, and next and previous roll forward like a conveyor."
+      },
+      {
+        "kind": "new",
+        "title": "Choose where it plays",
+        "text": "The middle button under the volume opens your phone's own picker for speakers, headphones and Bluetooth."
+      },
+      {
+        "kind": "better",
+        "title": "Pick a cover style",
+        "text": "Settings › Lyrics and look › Cover style: Full (edge to edge), Card (sinks back when paused) or Vinyl (turns as a record). The sleep timer, sound effects and lyrics sources are in the player's ••• menu."
+      },
+      {
+        "kind": "fixed",
+        "title": "Signing in to YouTube Music",
+        "text": "Google refused the sign-in page on some phones (\"This browser or app may not be secure\"). hidara now opens Google's YouTube Music sign-in as the phone's own web view, which Google accepts; if it still refuses, Try again tries the other way."
+      }
+    ]
+  },
+  {
+    "version": "0.6.1",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Lyrics read more reliably",
+        "text": "Word-timed lyrics are read more carefully, and song credits at the start and end of some lyrics no longer show up as sung lines."
+      },
+      {
+        "kind": "better",
+        "title": "A tidier About",
+        "text": "The open-source licenses list is up to date."
+      }
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-12-05",
+    "items": [
+      {
+        "kind": "new",
+        "title": "A whole new hidara",
+        "text": "Every screen is new. Pages open with a big title that tucks into a frosted bar as you scroll. The tabs float on glass with the playing song right above them; scroll down and they fold into one slim row, scroll up and they open again. Search has its own round button, and Settings lives behind your picture at the top of each tab."
+      },
+      {
+        "kind": "new",
+        "title": "Now Playing, rebuilt",
+        "text": "The cover sits big at the top and sinks back when you pause. The cover's colours drift slowly behind everything. Under it: a line of the lyrics, a thin seek bar with the time left, bigger controls and the phone's volume. Lyrics and Up next open right inside the player, with the cover tucked into the corner. Pull the player down to close it."
+      },
+      {
+        "kind": "new",
+        "title": "Lyrics from seven places",
+        "text": "hidara now asks BetterLyrics, LyricsPlus, Unison, LRCLIB, KuGou, SimpMusic and YouTube Music at the same time and keeps the best timing it finds, word by word when anyone has it. Many more songs have lyrics now. In the lyrics, the quote button lets you pick another source for a song or nudge the timing."
+      },
+      {
+        "kind": "new",
+        "title": "Explore",
+        "text": "A new tab for when nothing's in mind: New releases, the Charts, and every mood and genre as a coloured tile. Search shows the same tiles before you type."
+      },
+      {
+        "kind": "better",
+        "title": "Hold a song",
+        "text": "Holding a song (or tapping its •••) blurs the page and opens a menu: like, download, add to a playlist or share at the top, then play next, queue, radio, album and artist."
+      },
+      {
+        "kind": "better",
+        "title": "Albums, artists and playlists",
+        "text": "Albums and playlists centre their cover with Play and Shuffle under it; artists open on a full-width picture with their radio one tap away. Library lists everything as rows, with your playlists as covers below."
+      },
+      {
+        "kind": "better",
+        "title": "Settings, regrouped",
+        "text": "Settings are in tidy groups with switches, the way a phone's own settings look."
+      }
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "new",
+        "title": "A new look: Ember",
+        "text": "hidara has new colours: warm, near-black surfaces with an ember orange and amber, the icon included. Pages rise into place, and album, playlist and mix pages have their cover blurred softly behind the top."
+      },
+      {
+        "kind": "new",
+        "title": "A floating dock",
+        "text": "The tabs sit in a floating dock. The highlight glides from tab to tab, and the dock steps aside while you scroll down a page, then comes back when you scroll up."
+      },
+      {
+        "kind": "new",
+        "title": "A livelier Now Playing",
+        "text": "A glow in the cover's own colours sits under it and swells with the bass. The cover drifts slowly while the music plays and fades into the next song. Double-tap the left or right of the cover to go back or ahead 10 seconds. Liking a song sends up a burst of hearts. In Settings › Look, the Vinyl style turns the cover into a spinning record."
+      },
+      {
+        "kind": "new",
+        "title": "Swipe to queue",
+        "text": "Swipe any song to the right to add it to the queue."
+      },
+      {
+        "kind": "new",
+        "title": "On repeat and Rediscover",
+        "text": "Two more mixes on Home: what you've played most this month, and old favourites you haven't heard in a while."
+      },
+      {
+        "kind": "better",
+        "title": "The song menu",
+        "text": "Like, Download, Playlist and Share are now round buttons at the top of every song's menu."
+      },
+      {
+        "kind": "better",
+        "title": "Home says hello",
+        "text": "Home greets you by the time of day (and your name when you're signed in). Pull down to refresh it and your mixes."
+      },
+      {
+        "kind": "better",
+        "title": "Sleep timer winds down",
+        "text": "The music fades out over the last minute instead of stopping dead. There's also Skip silence in Settings › Playback, and explicit songs are marked with an E."
+      },
+      {
+        "kind": "fixed",
+        "title": "Staying signed in",
+        "text": "After an update, some people found themselves signed out of YouTube Music. hidara now finishes saving your sign-in, keeps the refreshed sign-in YouTube hands back, and tries again instead of giving up if your phone's secure storage is slow to answer."
+      }
+    ]
+  },
+  {
+    "version": "0.4.1",
+    "date": "2026-12-04",
+    "items": [
+      {
+        "kind": "fixed",
+        "title": "Adding to a playlist always works",
+        "text": "Sometimes a song didn't make it into the playlist you picked. Now it always does, and if it's already there hidara says so (playlists that have it show a tick)."
+      },
+      {
+        "kind": "fixed",
+        "title": "Liked songs opens",
+        "text": "Tapping Liked songs in Library started playing instead of showing your songs. Now it opens a page with all of them, a search box, sorting by recently liked, title or artist, and buttons to play, shuffle, queue or download them."
+      },
+      {
+        "kind": "fixed",
+        "title": "Playing on a VPN",
+        "text": "hidara gets past YouTube's \"confirm you're not a bot\" more often, with better sound when it does. When YouTube still blocks a VPN server, hidara says so and gives you a Retry button; switching server or turning the VPN off is picked up straight away."
+      },
+      {
+        "kind": "new",
+        "title": "More you can do with the queue",
+        "text": "In Up next: shuffle what's coming, save the whole queue as a playlist, swipe a song away to remove it, and long-press any song for its menu. The top shows how many songs and minutes are left."
+      },
+      {
+        "kind": "new",
+        "title": "Playlists, made easier",
+        "text": "Your playlists suggest songs to add, picked from what's already in them, one tap each. Long playlists get a search box. Albums, playlists, mixes and Liked songs have Add all to queue, and playlists without a cover show their first song's art."
+      },
+      {
+        "kind": "better",
+        "title": "Beta, and proud of it",
+        "text": "Until the first full release, the version shows as beta everywhere in the app."
+      }
+    ]
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-12-03",
+    "items": [
+      {
+        "kind": "new",
+        "title": "hidara updates itself",
+        "text": "No more going back to the website for a new APK. hidara checks for new versions, downloads them on Wi-Fi and installs them while you're not listening. The first update asks you to allow hidara to install apps; after that it happens by itself. Settings › Updates has the switch and a Check for updates button."
+      },
+      {
+        "kind": "new",
+        "title": "Daily mixes, mood mixes and your own",
+        "text": "Home has Made for you: Daily Mix 1 to 4 from the artists you play most, plus Energetic, Calm, 90s, 2000s and more from your taste. Most of each mix is new every day. Tap Make a mix and type what you want (\"calm 90s tamil\", \"workout rap\") for a mix of your own that refreshes daily too."
+      },
+      {
+        "kind": "better",
+        "title": "Faster search",
+        "text": "Songs, artists and albums show up while you type, and the full results are usually ready by the time you press Search."
+      },
+      {
+        "kind": "better",
+        "title": "Signing in to YouTube Music",
+        "text": "Google refuses the sign-in page less often. If it still says the page \"may not be secure\", hidara says so and offers to try again, or to add playlists by their links instead (Settings › YouTube Music › Add a playlist from a link)."
+      },
+      {
+        "kind": "better",
+        "title": "A tidier About",
+        "text": "The open-source licenses moved to their own page."
+      },
+      {
+        "kind": "new",
+        "title": "What's new, after every update",
+        "text": "This screen: after each update hidara shows what changed, once."
+      }
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-11-29",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Sound effects, as on desktop",
+        "text": "Slowed, sped up, reverb, nightcore, bass boost and a 10-band equalizer, from the Effects chip in Now Playing or Settings › Sound effects."
+      },
+      {
+        "kind": "better",
+        "title": "Downloads stay inside hidara",
+        "text": "Downloaded songs are kept in hidara's own storage, like Spotify and YouTube Music: they don't show up in other apps or your files, and Settings shows how much space they take."
+      },
+      {
+        "kind": "fixed",
+        "title": "Playing on a VPN",
+        "text": "When YouTube asks to check you're not a bot, hidara tries other ways to get the song before giving up, and says what to do if none work."
+      }
+    ]
+  }
+]

@@ -1,0 +1,23 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# The release signing key and its passwords never go in the repo
+keystore.properties
+*.jks
+*.keystore
+
+# Local release artifacts and signing material
+dist/
+*.p12
+*.pem
+*.key
+*.base64
+
+BUILD_LOG.txt

@@ -1,0 +1,10 @@
+Harmon 0.15.5 — GitHub independent releases
+Verified in preparation environment:
+- Kotlin update routing: 14/14 passed (pure policy, not Android).
+- Python release metadata / publication guard tests: 7/7 passed (dummy APK, not Android).
+- 240 source XML files parsed successfully; changelog JSON parsed.
+- GitHub workflow YAML parsed; local shell setup scripts syntax checked.
+- No matching upstream Hidara developer/host URLs found in main text source/resources.
+- 128 existing main Kotlin files byte-identical to 0.15.4; existing Updater.kt and HidaraApp.kt modified, new HarmonUpdatePolicy.kt added. Existing UI, recommendation, refresh and playback files untouched.
+- Gradle wrapper could not download Gradle 9.3.1; Android build, unit test suite, live GitHub workflow and runtime update installation remain unverified.
+- No authenticated GitHub account/repository, production signing key or actual release was created. Setup required. SDK 37 unchanged.

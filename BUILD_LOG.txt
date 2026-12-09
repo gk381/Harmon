@@ -1,0 +1,3 @@
+Harmon build started Wed 12/09/2026  8:44:28.07
+INFO: Could not find files for the given pattern(s).
+ERROR: JDK not found. Install JDK 17 or 21, or Android Studio, then set JAVA_HOME.
