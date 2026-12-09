@@ -1,0 +1,42 @@
+name: Create Harmon Signing Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Generate signing key
+        env:
+          KEY_PASSWORD: ${{ secrets.HARMON_KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEY_PASSWORD"
+          keytool -genkeypair \
+            -keystore harmon-release.jks \
+            -alias harmon \
+            -keyalg RSA \
+            -keysize 4096 \
+            -validity 10000 \
+            -storepass "$KEY_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -dname "CN=Gaganatha,O=Harmon,C=LK"
+          base64 -w 0 harmon-release.jks > keystore-base64.txt
+
+      - name: Save signing key
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmon-Signing-Key
+          path: |
+            harmon-release.jks
+            keystore-base64.txt
+          retention-days: 1
