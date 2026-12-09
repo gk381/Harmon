@@ -25,11 +25,7 @@ def metadata(root=ROOT):
             raise ValueError('Missing ' + name)
         return match.group(1)
 
-    version = get(
-        'versionName',
-        r'"([0-9]+\.[0-9]+\.[0-9]+)"'
-    )
-
+    version = get('versionName', r'"([0-9]+\.[0-9]+\.[0-9]+)"')
     code = int(get('versionCode', r'(\d+)'))
     min_sdk = int(get('minSdk', r'(\d+)'))
 
@@ -44,10 +40,7 @@ def metadata(root=ROOT):
         else int(get('compileSdk', r'(\d+)'))
     )
 
-    app_id = get(
-        'applicationId',
-        r'"([a-zA-Z0-9_.]+)"'
-    )
+    app_id = get('applicationId', r'"([a-zA-Z0-9_.]+)"')
 
     if app_id != 'com.gaganatha.harmon' or not 0 < code < 2100000000:
         raise ValueError('Invalid Harmon application ID/version')
@@ -88,9 +81,7 @@ def feed(repo, apk, cert, root=ROOT):
         raise ValueError('Invalid APK size')
 
     with apk.open('rb') as stream:
-        digest = hashlib.file_digest(
-            stream, 'sha256'
-        ).hexdigest()
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
 
     return {
         'versionCode': code,
@@ -110,16 +101,23 @@ def feed(repo, apk, cert, root=ROOT):
 
 
 def read_apk_min_sdk(badging):
-    match = re.search(
-        r'^\s*sdkVersion\s*:\s*[\'"]?(\d+)[\'"]?\s*$',
+    values = re.findall(
+        r"""^\s*(?:minSdkVersion|sdkVersion)\s*:\s*['"]?(\d+)['"]?\s*$""",
         badging,
         re.MULTILINE
     )
 
-    if match:
-        return int(match.group(1))
+    if not values:
+        return None
 
-    return None
+    versions = {int(value) for value in values}
+
+    if len(versions) != 1:
+        raise ValueError(
+            f'Conflicting APK minSdk values: {versions}'
+        )
+
+    return versions.pop()
 
 
 def main():
@@ -170,9 +168,7 @@ def main():
         f"versionName='{version}'"
     ):
         if expected not in package:
-            raise ValueError(
-                'Unexpected APK metadata: ' + package
-            )
+            raise ValueError('Unexpected APK metadata: ' + package)
 
     actual_min_sdk = read_apk_min_sdk(badging)
 
@@ -180,20 +176,19 @@ def main():
     print(f'Actual APK minSdk: {actual_min_sdk}')
 
     if actual_min_sdk is None:
-        print('APK SDK metadata:')
         for line in badging.splitlines():
             if 'sdk' in line.lower():
                 print(line)
 
-        raise ValueError(
-            'Unable to read APK minSdk from aapt2 output'
-        )
+        raise ValueError('Unable to read APK minSdk')
 
     if actual_min_sdk != min_sdk:
         raise ValueError(
             f'Unexpected minSdk: expected {min_sdk}, '
             f'APK contains {actual_min_sdk}'
         )
+
+    print('APK minSdk validation successful.')
 
     signing = subprocess.check_output(
         [
@@ -211,9 +206,7 @@ def main():
     )
 
     if len(certs) != 1:
-        raise ValueError(
-            'Expected exactly one signing certificate'
-        )
+        raise ValueError('Expected exactly one signing certificate')
 
     data = feed(a.repo, a.apk, certs[0].lower())
 
@@ -252,4 +245,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
