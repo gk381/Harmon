@@ -50,7 +50,7 @@ fun rememberArtworkLook(url: String?): ArtworkLook? {
         looks.get(url)?.let { value = it; return@produceState }
         val bitmap = withContext(Dispatchers.IO) {
             val request = ImageRequest.Builder(context).data(url).size(128).allowHardware(false).build()
-            (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+            try { (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
         } ?: return@produceState
         value = withContext(Dispatchers.Default) { lookOf(bitmap) }.also { looks.put(url, it) }
     }

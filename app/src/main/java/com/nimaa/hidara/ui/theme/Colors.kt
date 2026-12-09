@@ -64,12 +64,12 @@ data class HidaraColors(
         fun light(accent: Color? = null): HidaraColors {
             val a = readableOnWhite(accent ?: EMBER)
             return HidaraColors(
-                bg0 = Color(0xFFFFFFFF),
-                bg1 = Color(0xFFF2F2F7),
-                bg2 = Color(0xFFE5E5EA),
-                bg3 = Color(0xFFD1D1D6),
+                bg0 = Color(0xFFF4F6FA),
+                bg1 = Color(0xFFFCFDFF),
+                bg2 = Color(0xFFE8ECF3),
+                bg3 = Color(0xFFD4DBE6),
                 fg0 = Color(0xFF000000),
-                fg1 = Color(0x993C3C43),
+                fg1 = Color(0xFF505766),
                 fg2 = Color(0xFF6C6C70),
                 accent = a,
                 accent2 = shift(a, 0.08f),

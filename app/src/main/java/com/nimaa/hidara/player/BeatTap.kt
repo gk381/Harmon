@@ -3,127 +3,128 @@ package com.nimaa.hidara.player
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.ArrayDeque
 import kotlin.math.PI
 import kotlin.math.sqrt
 
-/**
- * Listens to the decoded audio on its way to the speaker and finds the bass
- * hits: low frequencies (one-pole low-pass at ~150 Hz) whose energy jumps well
- * above their recent average. A hit is queued with the time it was decoded;
- * the player fires it once the audio has actually reached the speaker, which
- * drives the beat haptics and the cover's pulse.
- */
+/** PCM analysis on the audio renderer thread; hits are released against the sink's audible clock. */
 @UnstableApi
-class BeatTap : TeeAudioProcessor.AudioBufferSink {
-    @Volatile private var sampleRate = 44_100
-    @Volatile private var channels = 2
-    @Volatile private var encoding = C.ENCODING_PCM_16BIT
-    private var low = 0.0
+class BeatTap(private val clock: () -> Long = SystemClock::elapsedRealtime) {
+    private var sampleRate = 44_100
+    private var channels = 2
+    private var encoding = C.ENCODING_PCM_16BIT
+    private var lows = DoubleArray(2)
     private var average = 0.0
-    /** When the last bass hit was decoded (wall clock, ms); 0 before the first. */
-    @Volatile var lastHitAt = 0L
-        private set
-
-    /** Whole-band loudness over the last ~300 ms, and over the last ~20 s, for AutoMix. */
+    private var peak = 0.0
+    private var sum = 0.0
+    private var all = 0.0
+    private var windowFrames = 0
+    private var lastDecodedHitUs = Long.MIN_VALUE
     private var loud = 0.0
     private var songLoud = 0.0
     private var heardFrames = 0L
-
-    /** When the music dropped well under its own loudness (an outro, silence), or 0. */
+    private val hits = ArrayDeque<Long>()
+    @Volatile var lastHitAt = 0L
+        private set
     @Volatile var quietSince = 0L
         private set
 
-    /** Bass level 0..1, smoothed, as last decoded. */
-    @Volatile var level = 0f
-        private set
-
-    /** Wall-clock times (ms) of decoded hits, waiting to be heard. */
-    val hits = ConcurrentLinkedQueue<Long>()
-
-    /** When the first buffer after the last flush was decoded; for measuring output latency. */
-    @Volatile var firstBufferAt = 0L
-        private set
-
-    override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
-        sampleRate = sampleRateHz
-        channels = channelCount
-        this.encoding = encoding
-        hits.clear()
-        firstBufferAt = 0L
-        quietSince = 0L
-        heardFrames = 0L
-        songLoud = 0.0
+    fun configure(rate: Int, count: Int, pcmEncoding: Int) {
+        sampleRate = rate.coerceAtLeast(1)
+        channels = count.coerceIn(1, 32)
+        encoding = pcmEncoding
+        lows = DoubleArray(channels)
+        reset()
     }
 
-    override fun handleBuffer(buffer: ByteBuffer) {
-        val now = SystemClock.elapsedRealtime()
-        if (firstBufferAt == 0L) firstBufferAt = now
-        val data = buffer.duplicate().order(ByteOrder.nativeOrder())
-        val alpha = 2 * PI * CUTOFF_HZ / sampleRate
-        var sum = 0.0
-        var all = 0.0
-        var frames = 0
-        when (encoding) {
-            C.ENCODING_PCM_16BIT -> {
-                val shorts = data.asShortBuffer()
-                while (shorts.remaining() >= channels) {
-                    var mono = 0.0
-                    repeat(channels) { mono += shorts.get() / 32768.0 }
-                    all += (mono / channels) * (mono / channels)
-                    low += alpha * (mono / channels - low)
-                    sum += low * low
-                    frames++
-                }
-            }
-            C.ENCODING_PCM_FLOAT -> {
-                val floats = data.asFloatBuffer()
-                while (floats.remaining() >= channels) {
-                    var mono = 0.0
-                    repeat(channels) { mono += floats.get() }
-                    all += (mono / channels) * (mono / channels)
-                    low += alpha * (mono / channels - low)
-                    sum += low * low
-                    frames++
-                }
-            }
+    fun reset() {
+        hits.clear()
+        lows.fill(0.0)
+        average = 0.0
+        peak = 0.0
+        sum = 0.0
+        all = 0.0
+        windowFrames = 0
+        lastDecodedHitUs = Long.MIN_VALUE
+        lastHitAt = 0L
+        quietSince = 0L
+        loud = 0.0
+        songLoud = 0.0
+        heardFrames = 0L
+    }
+
+    fun analyze(buffer: ByteBuffer, presentationUs: Long) {
+        val bytes = when (encoding) {
+            C.ENCODING_PCM_8BIT -> 1
+            C.ENCODING_PCM_16BIT -> 2
+            C.ENCODING_PCM_24BIT, C.ENCODING_PCM_24BIT_BIG_ENDIAN -> 3
+            C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_32BIT, C.ENCODING_PCM_32BIT_BIG_ENDIAN -> 4
             else -> return
         }
-        if (frames == 0) return
-        measure(sqrt(all / frames), frames, now)
-        val energy = sqrt(sum / frames)
-        average = average * 0.96 + energy * 0.04
-        level = (level * 0.6f + (energy * 6).toFloat().coerceIn(0f, 1f) * 0.4f)
-        if (energy > average * HIT_RATIO && energy > MIN_ENERGY && now - lastHitAt > MIN_GAP_MS) {
-            lastHitAt = now
-            hits += now
-            while (hits.size > 32) hits.poll()
+        val data = buffer.duplicate().order(ByteOrder.nativeOrder())
+        val alpha = (2 * PI * 150.0 / sampleRate).coerceAtMost(1.0)
+        val window = (sampleRate / 50).coerceAtLeast(1) // 20 ms, regardless of decoder buffer size
+        var at = data.position()
+        var frame = 0L
+        while (at + channels * bytes <= data.limit()) {
+            var bass = 0.0
+            var wide = 0.0
+            for (ch in 0 until channels) {
+                val v = when (encoding) {
+                    C.ENCODING_PCM_16BIT -> data.getShort(at) / 32768.0
+                    C.ENCODING_PCM_FLOAT -> data.getFloat(at).takeIf { it.isFinite() }?.toDouble() ?: 0.0
+                    else -> HiResInput.sample(data, at, encoding).toDouble()
+                }
+                at += bytes
+                lows[ch] += alpha * (v - lows[ch])
+                bass += lows[ch] * lows[ch]
+                wide += v * v
+            }
+            // Energy per channel avoids losing out-of-phase stereo bass.
+            sum += bass / channels
+            all += wide / channels
+            windowFrames++
+            frame++
+            if (windowFrames >= window) {
+                val timeUs = presentationUs + frame * 1_000_000L / sampleRate
+                val energy = sqrt(sum / windowFrames)
+                val rms = sqrt(all / windowFrames)
+                val threshold = maxOf(0.009, average * 1.30, peak * 0.34)
+                if (energy > threshold && (lastDecodedHitUs == Long.MIN_VALUE || timeUs - lastDecodedHitUs >= 170_000)) {
+                    lastDecodedHitUs = timeUs
+                    hits.addLast(timeUs)
+                    if (hits.size > 512) hits.removeFirst()
+                }
+                average += (energy - average) * 0.055
+                peak = maxOf(energy, peak * 0.975)
+                measure(rms, windowFrames)
+                sum = 0.0
+                all = 0.0
+                windowFrames = 0
+            }
         }
     }
 
-    private fun measure(rms: Double, frames: Int, now: Long) {
-        val seconds = frames.toDouble() / sampleRate
-        loud += (rms - loud) * minOf(1.0, seconds / 0.3)
-        // The song's own level settles over its first stretch, then follows slowly
-        heardFrames += frames
-        val settled = heardFrames > sampleRate * SETTLE_S
-        songLoud += (loud - songLoud) * minOf(1.0, seconds / if (settled) 20.0 else 3.0)
-        val quiet = settled && (loud < songLoud * QUIET_RATIO || loud < SILENCE)
-        quietSince = if (!quiet) 0L else if (quietSince == 0L) now else quietSince
+    /** The renderer asks for this clock as playback advances; never use decoder wall time for pulses. */
+    fun onPosition(positionUs: Long) {
+        if (positionUs == Long.MIN_VALUE) return
+        var due = false
+        while (hits.isNotEmpty() && hits.first <= positionUs) {
+            val hit = hits.removeFirst()
+            if (positionUs - hit <= 250_000L) due = true
+        }
+        if (due) lastHitAt = clock()
     }
 
-    companion object {
-        /** Seconds of a song before its own loudness is known well enough to judge an outro. */
-        private const val SETTLE_S = 10
-        /** About 14 dB under the song's level. */
-        private const val QUIET_RATIO = 0.2
-        private const val SILENCE = 0.002
-        private const val CUTOFF_HZ = 150.0
-        private const val HIT_RATIO = 1.55
-        private const val MIN_ENERGY = 0.035
-        private const val MIN_GAP_MS = 260L
+    private fun measure(rms: Double, frames: Int) {
+        val seconds = frames.toDouble() / sampleRate
+        loud += (rms - loud) * minOf(1.0, seconds / 0.3)
+        heardFrames += frames
+        val settled = heardFrames > sampleRate * 10L
+        songLoud += (loud - songLoud) * minOf(1.0, seconds / if (settled) 20.0 else 3.0)
+        val quiet = settled && (loud < songLoud * 0.2 || loud < 0.002)
+        quietSince = if (!quiet) 0L else if (quietSince == 0L) clock() else quietSince
     }
 }

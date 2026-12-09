@@ -112,16 +112,18 @@ data class GlassStyle(
 
     /** The same glass for the light appearance: frosted white instead of smoked. */
     fun light(): GlassStyle = copy(
-        tint = Color.White.copy(alpha = (tint.alpha + 0.3f).coerceAtMost(0.82f)),
-        fallback = Color(0xF2F7F7FA),
-        saturation = 1.4f,
-        sheen = 0f,
+        tint = Color(0xFFF8FAFF).copy(alpha = (tint.alpha + 0.02f).coerceAtMost(0.52f)),
+        fallback = Color(0xEDF0F4FA),
+        blur = (blur.value * 0.78f).dp,
+        saturation = 1.65f,
+        sheen = if (rim) 0.36f else 0.18f,
     )
 }
 
 fun Modifier.glass(backdrop: GlassBackdrop?, shape: Shape, style: GlassStyle = GlassStyle.Bar, alpha: () -> Float = { 1f }): Modifier = composed {
     @Suppress("NAME_SHADOWING")
-    val style = if (com.nimaa.hidara.ui.theme.LocalHidaraColors.current.isLight) remember(style) { style.light() } else style
+    val light = com.nimaa.hidara.ui.theme.LocalHidaraColors.current.isLight
+    val style = if (light) remember(style) { style.light() } else style
     val blurLayer = rememberGraphicsLayer()
     var at by remember { mutableStateOf(Offset.Zero) }
     val blurs = backdrop != null && GlassSupported
@@ -148,14 +150,15 @@ fun Modifier.glass(backdrop: GlassBackdrop?, shape: Shape, style: GlassStyle = G
                     }
                     drawLayer(blurLayer)
                     drawRect(style.tint, alpha = a)
-                    if (style.sheen > 0f) {
-                        // Light from above: brightest at the top edge, gone by the middle
-                        drawRect(
-                            Brush.verticalGradient(0f to Color.White.copy(alpha = style.sheen * a), 0.55f to Color.Transparent),
-                        )
-                    }
                 } else {
                     drawRect(style.fallback, alpha = a)
+                }
+                if (style.sheen > 0f) {
+                    drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = style.sheen * a), 0.65f to Color.Transparent))
+                }
+                if (light && style.rim) {
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.65f to Color.Transparent,
+                        1f to Color(0xFF8395B0).copy(alpha = 0.12f * a)))
                 }
             }
             if (style.rim) {
@@ -163,10 +166,10 @@ fun Modifier.glass(backdrop: GlassBackdrop?, shape: Shape, style: GlassStyle = G
                 drawPath(
                     path,
                     Brush.linearGradient(
-                        0f to Color.White.copy(alpha = 0.42f * a),
-                        0.4f to Color.White.copy(alpha = 0.06f * a),
-                        0.7f to Color.White.copy(alpha = 0.04f * a),
-                        1f to Color.White.copy(alpha = 0.24f * a),
+                        0f to Color.White.copy(alpha = (if (light) 0.96f else 0.42f) * a),
+                        0.4f to Color.White.copy(alpha = (if (light) 0.54f else 0.06f) * a),
+                        0.7f to (if (light) Color(0xFF77869D) else Color.White).copy(alpha = (if (light) 0.24f else 0.04f) * a),
+                        1f to (if (light) Color(0xFF77869D) else Color.White).copy(alpha = (if (light) 0.34f else 0.24f) * a),
                         start = Offset.Zero,
                         end = Offset(size.width, size.height),
                     ),
@@ -176,7 +179,7 @@ fun Modifier.glass(backdrop: GlassBackdrop?, shape: Shape, style: GlassStyle = G
                 clipPath(path) {
                     drawPath(
                         path,
-                        Brush.verticalGradient(0f to Color.White.copy(alpha = 0.10f * a), 0.5f to Color.Transparent, 1f to Color.White.copy(alpha = 0.05f * a)),
+                        Brush.verticalGradient(0f to Color.White.copy(alpha = (if (light) 0.38f else 0.10f) * a), 0.5f to Color.Transparent, 1f to Color.White.copy(alpha = (if (light) 0.18f else 0.05f) * a)),
                         style = Stroke(width = 4.dp.toPx()),
                     )
                 }

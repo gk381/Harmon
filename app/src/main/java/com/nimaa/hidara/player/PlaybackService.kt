@@ -20,7 +20,6 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import android.os.Bundle
 import androidx.media3.session.CommandButton
@@ -130,9 +129,6 @@ class PlaybackService : MediaSessionService() {
     private var sleepGain = 1f
     private val loudness = ConcurrentHashMap<String, Float>()
 
-    /** Measured time from decoding to hearing, for lining the beat up with the sound. */
-    private var latencyMs = 300L
-    private var startPosition = 0L
 
     private val prefs: Prefs get() = graph.settings.prefs.value
 
@@ -146,11 +142,11 @@ class PlaybackService : MediaSessionService() {
         val tap = BeatTap()
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(HiResInput(), fx, TeeAudioProcessor(tap)))
+                BeatAudioSink(DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(HiResInput(), fx))
                     .setEnableFloatOutput(hiRes)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .build()
+                    .build(), tap)
         }
         // Audio is small: keep more of it ahead (up to 90 s), so a link that stalls or drops for a while is ridden out
         val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
@@ -346,7 +342,7 @@ class PlaybackService : MediaSessionService() {
             listeningWasAuto = mediaItem?.let(MediaItems::isAutoplay) == true
             if (mediaItem != null) graph.mixes.whilePlaying(goodConnection(), false)
             heardMs = 0
-            startPosition = player.currentPosition
+            PlayerHub.pulse.value = 0L
             PlayerHub.problem.value = null
             PlayerHub.problemNeedsAccount.value = false
             PlayerHub.problemCanRetry.value = false
@@ -366,7 +362,7 @@ class PlaybackService : MediaSessionService() {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = refreshButtons()
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-            startPosition = newPosition.positionMs
+            PlayerHub.pulse.value = 0L
             // A seek in the song that's coming in: the mix is cut short there
             if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex == newPosition.mediaItemIndex) {
                 mixedIn = false
@@ -568,7 +564,6 @@ class PlaybackService : MediaSessionService() {
                         applyVolume()
                     }
                 }
-                calibrate()
             }
         }
     }
@@ -630,8 +625,8 @@ class PlaybackService : MediaSessionService() {
         }
         val clock = SystemClock.elapsedRealtime()
         val tap = lane.tap
-        val quietMs = tap.quietSince.takeIf { it > 0 }?.let { clock - (it + latencyMs) }?.coerceAtLeast(0) ?: 0
-        val sinceBeat = tap.lastHitAt.takeIf { it > 0 }?.let { clock - (it + latencyMs) }?.takeIf { it < 2_000 }
+        val quietMs = tap.quietSince.takeIf { it > 0 }?.let { clock - it }?.coerceAtLeast(0) ?: 0
+        val sinceBeat = tap.lastHitAt.takeIf { it > 0 }?.let { clock - it }?.takeIf { it < 2_000 }
         if (Mix.shouldStart(autoMix, remaining, window, quietMs, sinceBeat)) startMix(nextIndex, minOf(window, remaining), remaining)
     }
 
@@ -829,35 +824,29 @@ class PlaybackService : MediaSessionService() {
             @Suppress("DEPRECATION")
             getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
+        var lastTap: BeatTap? = null
+        var seen = 0L
         while (scope.isActive) {
             delay(16)
             val p = prefs
             val tap = lane.tap
+            if (tap !== lastTap) {
+                lastTap = tap
+                seen = 0L
+                PlayerHub.pulse.value = 0L
+            }
+            val hit = tap.lastHitAt
             if (!player.isPlaying || (!p.haptics && !p.bassPulse)) {
-                tap.hits.clear()
+                seen = hit
                 continue
             }
+            if (hit == 0L || hit == seen) continue
+            seen = hit
             val now = SystemClock.elapsedRealtime()
-            while (true) {
-                val hit = tap.hits.peek() ?: break
-                if (hit + latencyMs > now) break
-                tap.hits.poll()
-                if (now - (hit + latencyMs) > 120) continue
-                PlayerHub.pulse.value = now
-                if (p.haptics) runCatching { vibrator?.vibrate(VibrationEffect.createOneShot(22, 200)) }
-            }
+            if (now - hit > 250) continue
+            if (p.bassPulse) PlayerHub.pulse.value = hit
+            if (p.haptics) runCatching { vibrator?.vibrate(VibrationEffect.createOneShot(22, 200)) }
         }
-    }
-
-    /** Output latency = when the first buffer was decoded vs. when its sound started playing. */
-    private fun calibrate() {
-        val decodedAt = lane.tap.firstBufferAt
-        if (decodedAt == 0L) return
-        val played = player.currentPosition - startPosition
-        if (played !in 200..3_000) return
-        val heardFrom = SystemClock.elapsedRealtime() - played
-        val measured = heardFrom - decodedAt
-        if (measured in 30..1_500) latencyMs = (latencyMs * 3 + measured) / 4
     }
 
     private fun saveQueue() {

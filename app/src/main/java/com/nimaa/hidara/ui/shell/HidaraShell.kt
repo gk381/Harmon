@@ -131,10 +131,20 @@ fun HidaraShell(navController: NavHostController = rememberNavController()) {
     val toast = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val current by graph.player.current.collectAsState()
+    val queue by graph.player.queue.collectAsState()
+    var lastSong by remember { mutableStateOf<com.nimaa.hidara.data.model.Song?>(null) }
+    androidx.compose.runtime.SideEffect { if (current != null) lastSong = current }
     val sheet = com.nimaa.hidara.ui.player.rememberPlayerSheet()
     val dock = remember { com.nimaa.hidara.ui.player.PlayerDock() }
     val playerOpen by remember { androidx.compose.runtime.derivedStateOf { sheet.target == 0f } }
     val playerShown by remember { androidx.compose.runtime.derivedStateOf { sheet.offset < 0.999f || sheet.target == 0f } }
+    val displayedSong = current ?: lastSong.takeIf { playerShown }
+    LaunchedEffect(current, queue.isEmpty(), playerShown) {
+        if (current == null && queue.isEmpty() && playerShown) {
+            kotlinx.coroutines.delay(700)
+            if (graph.player.current.value == null && graph.player.queue.value.isEmpty()) sheet.close()
+        }
+    }
     // Light appearance: dark status bar icons on the pages, light ones over Now Playing's dark cover
     val lightPages = com.nimaa.hidara.ui.theme.hidara.isLight
     val view = androidx.compose.ui.platform.LocalView.current
@@ -222,7 +232,7 @@ fun HidaraShell(navController: NavHostController = rememberNavController()) {
     val bottomInset = if (showBar) tabBarReach(current != null) + navInset + 14.dp else navInset
     val pad = PaddingValues(bottom = bottomInset)
     // How far Now Playing is up, read only in draw: the page behind sinks back as it rises
-    val sunk = { if (current == null) 0f else 1f - sheet.offset }
+    val sunk = { if (displayedSong == null) 0f else 1f - sheet.offset }
 
     CompositionLocalProvider(
         LocalNav provides nav,
@@ -232,7 +242,7 @@ fun HidaraShell(navController: NavHostController = rememberNavController()) {
         com.nimaa.hidara.ui.player.LocalPlayerSheet provides sheet,
         com.nimaa.hidara.ui.player.LocalPlayerDock provides dock,
     ) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.fillMaxSize().background(hidara.bg0)) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -331,7 +341,13 @@ fun HidaraShell(navController: NavHostController = rememberNavController()) {
                 }
                 if (playerShown) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f * sunk() }.background(Color.Black))
             }
-            val playing = current
+            // A solid guard behind Now Playing prevents the library from bleeding through
+            // while artwork, a local URI, or metadata changes. It fades only during dismissal.
+            if (playerShown) Box(Modifier.fillMaxSize().graphicsLayer {
+                alpha = (1f - sheet.offset * 2.5f).coerceIn(0f, 1f)
+                translationY = sheet.offset * size.height
+            }.background(Color(0xFF111113)))
+            val playing = displayedSong
             if (playing != null && playerShown) NowPlaying(playing, sheet)
             AnimatedVisibility(
                 visible = whatsNew.isNotEmpty(),

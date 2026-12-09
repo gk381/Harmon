@@ -9,6 +9,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.nimaa.hidara.ui.startup.HarmonIntro
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,6 +38,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private var highRefresh: HighRefreshWindow? = null
+    private var nativeSplashExited by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -46,7 +53,20 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) Incoming.value = intent
         graph.updater.start()
         // Harmon has no owner-operated hold endpoint; do not poll the upstream switch.
+        // A fresh ordinary launch gets the intro. Restored activities and direct
+        // playback/update notification links are not delayed by branding.
+        val animateLaunch = savedInstanceState == null &&
+            !intent.getBooleanExtra(OPEN_PLAYER, false) && !intent.getBooleanExtra(OPEN_UPDATE, false)
+        if (animateLaunch) {
+            // Start tracing only after the native splash is removed; otherwise a
+            // slow settings read can hide the first letters of the animation.
+            splash.setOnExitAnimationListener { provider ->
+                provider.remove()
+                nativeSplashExited = true
+            }
+        }
         setContent {
+            var showIntro by remember { mutableStateOf(animateLaunch) }
             val rootView = LocalView.current
             SideEffect { highRefresh?.bindContentView(rootView) }
             val prefs by graph.settings.prefs.collectAsState()
@@ -59,12 +79,15 @@ class MainActivity : ComponentActivity() {
             val accent = prefs.accentColor.takeIf { it != 0 }?.let { androidx.compose.ui.graphics.Color(it) }
             val colors = remember(light, accent) { if (light) HidaraColors.light(accent) else HidaraColors.dark(accent) }
             // Status and navigation bar icons: dark on the light pages
-            LaunchedEffect(light) {
-                val style = if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
+            LaunchedEffect(light, showIntro) {
+                val style = if (light && !showIntro) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             HidaraTheme(colors) {
-                HidaraShell()
+                Box(Modifier.fillMaxSize()) {
+                    HidaraShell()
+                    if (showIntro) HarmonIntro(start = nativeSplashExited, onFinished = { showIntro = false })
+                }
             }
         }
     }

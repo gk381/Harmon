@@ -106,7 +106,7 @@ fun TabBar(
     Box(
         modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)))
+            .background(Brush.verticalGradient(0f to Color.Transparent, 1f to (if (hidara.isLight) hidara.bg0.copy(alpha = 0.70f) else Color.Black.copy(alpha = 0.55f))))
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = Side, end = Side, bottom = 8.dp, top = 6.dp),
     ) {

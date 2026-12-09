@@ -1,5 +1,64 @@
 [
   {
+    "version": "0.15.9",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Original glass startup icon",
+        "text": "The centered startup animation now uses the exact uploaded glass icon, without cropping, recoloring, resizing the source asset or re-encoding it. Wordmark animation and layout are unchanged."
+      }
+    ]
+  },
+  {
+    "version": "0.15.8",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "better",
+        "title": "Centered startup emblem",
+        "text": "The glass emblem now appears above the center of the animated Harmon wordmark, with the same letter drawing and fade timing."
+      }
+    ]
+  },
+  {
+    "version": "0.15.7",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Animated Harmon startup",
+        "text": "The original wordmark is drawn letter by letter from H to n, then the new glass emblem appears on its right before a soft fade into the app."
+      }
+    ]
+  },
+  {
+    "version": "0.15.6",
+    "date": "2026-12-09",
+    "items": [
+      {
+        "kind": "new",
+        "title": "Harmon Glass icon",
+        "text": "New silver and gold waveform icon for the launcher and splash screen."
+      },
+      {
+        "kind": "better",
+        "title": "Beat-reactive artwork",
+        "text": "PCM beat detection uses the audio sink playback clock with a stronger cover pulse."
+      },
+      {
+        "kind": "fixed",
+        "title": "Stable fullscreen transitions",
+        "text": "Keep the player opaque and retain the last valid song during transient metadata changes."
+      },
+      {
+        "kind": "better",
+        "title": "Light glass appearance",
+        "text": "Pearl surfaces, translucent glass, brighter highlights and a defined rim."
+      }
+    ]
+  },
+  {
     "version": "0.15.5",
     "date": "2026-12-09",
     "items": [

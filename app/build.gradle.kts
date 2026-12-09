@@ -31,8 +31,8 @@ android {
         applicationId = "com.gaganatha.harmon"
         minSdk = 26
         targetSdk = 37
-        versionCode = 25
-        versionName = "0.15.5"
+        versionCode = 29
+        versionName = "0.15.9"
 
         buildConfigField("boolean", "BETA", "true")
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")

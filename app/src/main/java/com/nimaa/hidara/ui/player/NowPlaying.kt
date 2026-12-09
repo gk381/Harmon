@@ -275,7 +275,7 @@ fun NowPlaying(song: Song, sheet: PlayerSheetState) {
                     tracker.resetTracking()
                     var travel = 0f
                     var mine: Boolean? = null
-                    verticalDrag(down.id) { change ->
+                    val completed = verticalDrag(down.id) { change ->
                         val dy = change.positionChange().y
                         if (change.isConsumed) return@verticalDrag
                         travel += dy
@@ -287,7 +287,9 @@ fun NowPlaying(song: Song, sheet: PlayerSheetState) {
                         }
                     }
                     if (mine == true) {
-                        if (travel < -80f && mode == PlayerMode.Cover && sheet.offset < 0.02f) {
+                        if (!completed) {
+                            if (sheet.target == 0f) sheet.open() else sheet.close()
+                        } else if (travel < -80f && mode == PlayerMode.Cover && sheet.offset < 0.02f) {
                             mode = PlayerMode.Queue
                             sheet.open()
                         } else {
@@ -316,7 +318,7 @@ fun NowPlaying(song: Song, sheet: PlayerSheetState) {
         val fade = { ((1f - sheet.offset - 0.12f) / 0.4f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) } }
 
         // What it all stands on: the cover's colours under the cover, its blur under lyrics and queue
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade() }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade() }.background(Color(0xFF111113))) {
             // The colours start where the cover begins to melt, so there's no line where they meet
             MeshBehind(look, seam = { if (style == PlayerStyle.Full) hero.top + hero.height * 0.6f else 0f })
             BlurredCover(look, Modifier.graphicsLayer { alpha = sub.value })
@@ -588,11 +590,14 @@ private fun HeroArt(
     onTap: () -> Unit,
 ) {
     val beat by PlayerHub.pulse.collectAsState()
-    val hit = remember { Animatable(0f) }
-    LaunchedEffect(beat, pulse) {
-        if (!pulse || android.os.SystemClock.elapsedRealtime() - beat > 200) return@LaunchedEffect
+    val hit = remember(song.id) { Animatable(0f) }
+    LaunchedEffect(beat, pulse, song.id) {
+        if (!pulse || beat == 0L || android.os.SystemClock.elapsedRealtime() - beat > 250) {
+            hit.animateTo(0f, tween(100))
+            return@LaunchedEffect
+        }
         hit.snapTo(1f)
-        hit.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow))
+        hit.animateTo(0f, tween(220, easing = FastOutSlowInEasing))
     }
     val rest by animateFloatAsState(
         if (playing || style == PlayerStyle.Full) 1f else 0.88f,
@@ -616,7 +621,7 @@ private fun HeroArt(
         Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val s = rest * (1f + 0.02f * hit.value) * (1f - (abs(skip()) / 4000f).coerceAtMost(0.06f))
+                val s = rest * (1f + 0.065f * hit.value) * (1f - (abs(skip()) / 4000f).coerceAtMost(0.06f))
                 scaleX = s
                 scaleY = s
                 translationX = skip() * 0.85f
