@@ -1,4 +1,3 @@
-
 name: Harmon ARM64 FOSS APK
 
 on:
@@ -7,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -50,7 +50,10 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleArm64FossRelease \
             --no-daemon \
-            --max-workers=2
+            --max-workers=4 \
+            --console=plain \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            "-Pkotlin.daemon.jvmargs=-Xmx3g"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
