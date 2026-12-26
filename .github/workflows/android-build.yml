@@ -47,11 +47,13 @@ jobs:
       - name: Build ARM64 FOSS APK
         run: |
           cd extracted/Harmon-TERMUX-READY/Harmon
+          sed -i '/maven.aliyun.com/d' settings.gradle.kts build.gradle.kts
           chmod +x gradlew
           ./gradlew :app:assembleArm64FossRelease \
             --no-daemon \
+            --no-configuration-cache \
             --max-workers=4 \
-            --console=plain \
+            --info \
             "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
             "-Pkotlin.daemon.jvmargs=-Xmx3g"
 
