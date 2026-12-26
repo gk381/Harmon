@@ -44,6 +44,22 @@ jobs:
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
 
+      - name: Keep signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: harmon-debug-keystore-v1
+
+      - name: Create signing key
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
       - name: Build ARM64 FOSS APK
         run: |
           cd extracted/Harmon-TERMUX-READY/Harmon
@@ -53,7 +69,6 @@ jobs:
             --no-daemon \
             --no-configuration-cache \
             --max-workers=4 \
-            --info \
             "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
             "-Pkotlin.daemon.jvmargs=-Xmx3g"
 
