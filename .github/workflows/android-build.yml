@@ -62,7 +62,14 @@ jobs:
 
       - name: Build ARM64 FOSS APK
         run: |
-          cd extracted/Harmon-TERMUX-READY/Harmon
+          set -euo pipefail
+          PROJECT_DIR=$(find extracted -type f -name gradlew -printf '%h\n' | sort | head -n 1)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Could not find the Harmon Gradle project in the extracted archive"
+            find extracted -maxdepth 3 -type f | sort
+            exit 1
+          fi
+          cd "$PROJECT_DIR"
           sed -i '/maven.aliyun.com/d' settings.gradle.kts build.gradle.kts
           chmod +x gradlew
           ./gradlew :app:assembleArm64FossRelease \
@@ -76,5 +83,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Harmon-ARM64-FOSS-APK
-          path: extracted/Harmon-TERMUX-READY/Harmon/app/build/outputs/apk/**/*.apk
+          path: extracted/**/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
