@@ -1,4 +1,4 @@
-name: Harmon ARM64 FOSS APK
+name: Harmon Phase 5 ARM64 Update APK
 
 on:
   workflow_dispatch:
@@ -21,10 +21,34 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract Harmon project
+      - name: Restore original signing key
+        id: key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: harmon-debug-keystore-v1
+
+      - name: Verify signing key exists
+        run: |
+          if [ "${{ steps.key.outputs.cache-hit }}" != "true" ]; then
+            echo "ERROR: Original signing key cache missing."
+            exit 1
+          fi
+
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            echo "ERROR: Original keystore missing."
+            exit 1
+          fi
+
+          keytool -list \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey
+
+      - name: Extract Harmon Phase 5
         run: |
           mkdir extracted
-          unzip -q Harmon-TERMUX-READY.zip -d extracted
+          unzip -q Harmon-Phase-5.zip -d extracted
 
       - name: Configure Android SDK
         run: |
@@ -44,44 +68,50 @@ jobs:
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
 
-      - name: Keep signing key
-        id: key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: harmon-debug-keystore-v1
-
-      - name: Create signing key
-        if: steps.key.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/.android
-          keytool -genkeypair -keystore ~/.android/debug.keystore \
-            -storepass android -keypass android -alias androiddebugkey \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -keyalg RSA -keysize 2048 -validity 10000
-
-      - name: Build ARM64 FOSS APK
+      - name: Build optimized ARM64 release APK
         run: |
           set -euo pipefail
-          PROJECT_DIR=$(find extracted -type f -name gradlew -printf '%h\n' | sort | head -n 1)
+
+          PROJECT_DIR=$(find extracted \
+            -type f -name gradlew -printf '%h\n' \
+            | sort | head -n 1)
+
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Could not find the Harmon Gradle project in the extracted archive"
-            find extracted -maxdepth 3 -type f | sort
+            echo "Gradle project not found"
             exit 1
           fi
+
           cd "$PROJECT_DIR"
-          sed -i '/maven.aliyun.com/d' settings.gradle.kts build.gradle.kts
+
+          sed -i '/maven.aliyun.com/d' \
+            settings.gradle.kts build.gradle.kts
+
           chmod +x gradlew
+
           ./gradlew :app:assembleArm64FossRelease \
             --no-daemon \
             --no-configuration-cache \
             --max-workers=4 \
-            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-            "-Pkotlin.daemon.jvmargs=-Xmx3g"
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            "-Pkotlin.daemon.jvmargs=-Xmx3g" \
+            --stacktrace
 
-      - name: Upload APK
+      - name: Verify APK signing
+        run: |
+          set -euo pipefail
+
+          APK=$(find extracted \
+            -path '*/app/build/outputs/apk/*' \
+            -name '*.apk' | head -n 1)
+
+          test -n "$APK"
+
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" \
+            verify --verbose --print-certs "$APK"
+
+      - name: Upload optimized APK
         uses: actions/upload-artifact@v4
         with:
-          name: Harmon-ARM64-FOSS-APK
+          name: Harmon-Phase5-ARM64-Update
           path: extracted/**/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
