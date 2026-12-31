@@ -1,8 +1,13 @@
-
 name: Harmon Phase 5 ARM64 Update APK
 
 on:
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: "Installed versionCode or a higher value"
+        required: true
+        default: '88'
+        type: string
 
 permissions:
   contents: read
@@ -11,15 +16,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-
+    defaults:
+      run:
+        shell: bash
     env:
+      TZ: UTC
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       SOURCE_ZIP: Harmon-Phase-5.zip
+      HARMON_UPDATE: '1'
+      HARMON_VERSION_CODE: ${{ inputs.version_code }}
+      OFFICIAL_SIGNING_CERT_SHA256: 6b15528c411f23ad0b35ffd393b2fdddd964a1715c0f8f5838453793226d0172
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -34,273 +46,166 @@ jobs:
           path: ~/.android/debug.keystore
           key: harmon-debug-keystore-v1
 
-      - name: Verify signing key exists
-        shell: bash
+      - name: Verify original signing key and version
         run: |
           set -euo pipefail
-
-          if [ "${{ steps.key.outputs.cache-hit }}" != "true" ]; then
-            echo "::error::Original signing key cache missing."
-            exit 1
-          fi
-
+          test "${{ steps.key.outputs.cache-hit }}" = true
           KEYSTORE="$HOME/.android/debug.keystore"
-
-          if [ ! -s "$KEYSTORE" ]; then
-            echo "::error::Original keystore missing."
-            exit 1
-          fi
-
+          test -s "$KEYSTORE"
           chmod 600 "$KEYSTORE"
-
-          keytool -list \
-            -keystore "$KEYSTORE" \
-            -storepass android \
-            -alias androiddebugkey
-
-      - name: Validate source ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ ! -f "$SOURCE_ZIP" ]; then
-            echo "::error::Source ZIP not found: $SOURCE_ZIP"
-            ls -lah
+          ACTUAL=$(keytool -exportcert -keystore "$KEYSTORE" \
+            -storepass android -alias androiddebugkey | sha256sum | cut -d ' ' -f 1)
+          if [[ "$ACTUAL" != "$OFFICIAL_SIGNING_CERT_SHA256" ]]; then
+            echo "::error::Restored key does not match original app certificate."
             exit 1
           fi
+          if ! [[ "$HARMON_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] ||
+             ! (( HARMON_VERSION_CODE >= 88 && HARMON_VERSION_CODE <= 2100000000 )); then
+            echo "::error::versionCode must be between 88 and 2100000000."
+            exit 1
+          fi
+          echo "Original certificate verified: $ACTUAL"
 
-          unzip -tq "$SOURCE_ZIP"
-
-      - name: Extract source and repair permissions
-        shell: bash
+      - name: Extract and locate Gradle project
         run: |
           set -euo pipefail
-
+          test -f "$SOURCE_ZIP"
+          unzip -tq "$SOURCE_ZIP"
           mkdir -p extracted
           unzip -oq "$SOURCE_ZIP" -d extracted
-
           chmod -R u+rwX extracted
-
-          find extracted -type d -exec chmod u+rwx {} +
-          find extracted -type f -exec chmod u+rw {} +
-          find extracted -type f -name gradlew \
-            -exec chmod u+x {} +
-
-          echo "Source extraction and permission repair completed."
-
-      - name: Locate and validate Gradle project
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mapfile -t PROJECTS < <(
-            find "$GITHUB_WORKSPACE/extracted" \
-              -type f -name gradlew -printf '%h\n' | sort
-          )
-
           PROJECT_DIR=""
-
-          for DIR in "${PROJECTS[@]}"; do
-            if [ -f "$DIR/settings.gradle.kts" ] && \
-               [ -f "$DIR/build.gradle.kts" ] && \
-               [ -d "$DIR/app" ]; then
+          while IFS= read -r -d '' WRAPPER; do
+            DIR=$(dirname "$WRAPPER")
+            if [[ -f "$DIR/settings.gradle.kts" && -f "$DIR/build.gradle.kts" &&
+                  -f "$DIR/app/build.gradle.kts" &&
+                  -f "$DIR/gradle/wrapper/gradle-wrapper.jar" &&
+                  -f "$DIR/gradle/wrapper/gradle-wrapper.properties" ]]; then
               PROJECT_DIR="$DIR"
               break
             fi
-          done
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "::error::Valid Android Gradle project not found."
-            exit 1
-          fi
-
-          cd "$PROJECT_DIR"
-
-          for FILE in \
-            gradlew \
-            settings.gradle.kts \
-            build.gradle.kts \
-            gradle/wrapper/gradle-wrapper.jar \
-            gradle/wrapper/gradle-wrapper.properties
-          do
-            if [ ! -r "$FILE" ]; then
-              echo "::error::Missing or unreadable file: $FILE"
-              exit 1
-            fi
-          done
-
-          chmod u+x gradlew
-
+          done < <(find "$GITHUB_WORKSPACE/extracted" -type f -name gradlew -print0 | sort -z)
+          test -n "$PROJECT_DIR"
+          chmod u+x "$PROJECT_DIR/gradlew"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Gradle project: $PROJECT_DIR"
+          echo "Project: $PROJECT_DIR"
 
       - name: Configure Android SDK
-        shell: bash
         run: |
           set -euo pipefail
-
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
-            -type f -name sdkmanager | sort -V | tail -n 1)
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::sdkmanager not found."
-            exit 1
-          fi
-
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-
-          "$SDKMANAGER" --install \
-            "platforms;android-37.0" \
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f \
+            -name sdkmanager | sort -V | tail -n 1)
+          test -x "$SDKMANAGER"
+          (set +o pipefail; yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses) >/dev/null
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install \
+            "platforms;android-37.2" \
             "build-tools;36.0.0" \
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
+          test -f "$ANDROID_HOME/platforms/android-37.2/android.jar"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/36.0.0/zipalign"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/ninja"
 
-          test -d "$ANDROID_HOME/platforms/android-37.0"
-          test -d "$ANDROID_HOME/build-tools/36.0.0"
-          test -d "$ANDROID_HOME/ndk/27.0.12077973"
-          test -d "$ANDROID_HOME/cmake/3.22.1"
-
-      - name: Prepare Gradle project
-        shell: bash
+      - name: Prepare clean project and fix Ninja timestamps
         run: |
           set -euo pipefail
-
           cd "$PROJECT_DIR"
-
-          echo "Removing previous build caches..."
-
-          find . -type d \
-            \( -name .gradle -o -name .cxx -o -name .externalNativeBuild \) \
+          find . -type d \( -name .gradle -o -name .cxx -o -name .externalNativeBuild \) \
             -prune -exec rm -rf {} +
-
-          rm -rf build app/build
-
+          rm -rf build app/build modules/api/build modules/bridge/build modules/pack/build
           chmod -R u+rwX .
           chmod u+x gradlew
 
-          sed -i '/maven.aliyun.com/d' \
-            settings.gradle.kts build.gradle.kts
+          sed -i '/maven.aliyun.com/d' settings.gradle.kts build.gradle.kts
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
 
-          printf 'sdk.dir=%s\n' "$ANDROID_HOME" \
-            > local.properties
+          # The source archive is fixed during CI. Resolve the two source
+          # globs during configure without Ninja's automatic glob recheck.
+          CMAKE_FILE=app/src/main/cpp/CMakeLists.txt
+          test -f "$CMAKE_FILE"
+          sed -i -E '/file\(GLOB(_RECURSE)?[[:space:]]/s/[[:space:]]+CONFIGURE_DEPENDS\b//g' "$CMAKE_FILE"
 
-          echo "Build environment:"
+          # ZIP file times can be ahead of the UTC runner clock.
+          date -u
+          find . -newermt now -printf '%TY-%Tm-%Td %TH:%TM:%TS %p\n' \
+            > "$GITHUB_WORKSPACE/future-timestamps.txt"
+          echo "Future timestamp entries: $(wc -l < "$GITHUB_WORKSPACE/future-timestamps.txt")"
+          # Set both file and directory times before any CMake generation.
+          find . -depth -exec touch -h -d '5 minutes ago' {} +
+          if [[ -n "$(find . -newermt now -print -quit)" ]]; then
+            echo "::error::Future-dated project entries remain."
+            exit 1
+          fi
           java -version
-          df -h
           free -h
-
+          df -h .
           ./gradlew --version
 
-          echo "Clean build preparation completed."
-
-      - name: Build optimized ARM64 release APK
-        shell: bash
+      - name: Build optimized ARM64 FOSS release
         run: |
           set -euo pipefail
-
           cd "$PROJECT_DIR"
-
           ./gradlew :app:assembleArm64FossRelease \
-            --no-daemon \
-            --no-configuration-cache \
-            --no-build-cache \
-            --console=plain \
-            --max-workers=2 \
-            "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-            "-Pkotlin.daemon.jvmargs=-Xmx2g" \
-            --stacktrace \
-            --info \
-            2>&1 | tee "$GITHUB_WORKSPACE/build-log.txt"
+            --no-daemon --no-configuration-cache --no-build-cache \
+            --console=plain --max-workers=2 \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            "-Pkotlin.daemon.jvmargs=-Xmx3g" \
+            --stacktrace --info 2>&1 | tee "$GITHUB_WORKSPACE/build-log.txt"
 
-      - name: Locate release APK
-        shell: bash
+      - name: Align and sign with original key
         run: |
           set -euo pipefail
-
-          mapfile -t APKS < <(
-            find "$PROJECT_DIR/app/build/outputs/apk" \
-              -type f \
-              -name '*.apk' \
-              ! -name '*unsigned*' | sort
-          )
-
-          if [ "${#APKS[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one signed APK."
+          mapfile -d '' -t APKS < <(find "$PROJECT_DIR/app/build/outputs/apk" \
+            -type f -iname '*.apk' -ipath '*arm64*' -ipath '*foss*' \
+            -ipath '*release*' -print0 | sort -z)
+          if (( ${#APKS[@]} != 1 )); then
+            echo "::error::Expected one ARM64 FOSS release APK."
             printf '%s\n' "${APKS[@]}"
             exit 1
           fi
-
           APK="${APKS[0]}"
-
           test -s "$APK"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p "$GITHUB_WORKSPACE/release"
+          ALIGNED="$RUNNER_TEMP/harmon-aligned.apk"
+          OUT="$GITHUB_WORKSPACE/release/Harmon-Phase5-ARM64-Update.apk"
+          "$TOOLS/zipalign" -f -P 16 4 "$APK" "$ALIGNED"
+          "$TOOLS/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android \
+            --out "$OUT" "$ALIGNED"
 
-          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
-
-          ls -lh "$APK"
-
-      - name: Verify APK signing and original certificate
-        shell: bash
+      - name: Verify final update APK
         run: |
           set -euo pipefail
-
-          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-
-          "$APKSIGNER" verify \
-            --verbose \
-            --print-certs "$APK_PATH" | tee signing-info.txt
-
-          EXPECTED_SHA256="6b15528c411f23ad0b35ffd393b2fdddd964a1715c0f8f5838453793226d0172"
-
-          ACTUAL_SHA256=$(sed -n \
-            's/^Signer #1 certificate SHA-256 digest: //p' \
-            signing-info.txt | tr -d ':\r ' | tr 'A-F' 'a-f')
-
-          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
-            echo "::error::APK signing certificate does not match the original app."
-            echo "Expected: $EXPECTED_SHA256"
-            echo "Actual: $ACTUAL_SHA256"
-            exit 1
-          fi
-
-          echo "Original signing certificate verified."
-
-      - name: Verify ARM64 architecture
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          unzip -Z1 "$APK_PATH" > apk-contents.txt
-
-          if ! grep -q '^lib/arm64-v8a/.*\.so$' apk-contents.txt; then
-            echo "::error::ARM64 native libraries not found."
-            exit 1
-          fi
-
-          if grep -Eq '^lib/(armeabi-v7a|x86|x86_64)/' apk-contents.txt; then
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          cd "$GITHUB_WORKSPACE/release"
+          APK=Harmon-Phase5-ARM64-Update.apk
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" \
+            | tee "$GITHUB_WORKSPACE/signing-info.txt"
+          ACTUAL=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
+            "$GITHUB_WORKSPACE/signing-info.txt" | tr -d ':\r ' | tr 'A-F' 'a-f')
+          test "$ACTUAL" = "$OFFICIAL_SIGNING_CERT_SHA256"
+          "$TOOLS/zipalign" -c -P 16 4 "$APK"
+          "$TOOLS/aapt" dump badging "$APK" > "$GITHUB_WORKSPACE/apk-info.txt"
+          grep -Fq "package: name='com.harmon.music' versionCode='$HARMON_VERSION_CODE'" \
+            "$GITHUB_WORKSPACE/apk-info.txt"
+          unzip -tq "$APK"
+          unzip -Z1 "$APK" > "$GITHUB_WORKSPACE/apk-contents.txt"
+          for LIB in harmonflac harmonfx harmonpass harmonstage; do
+            grep -Fxq "lib/arm64-v8a/lib$LIB.so" "$GITHUB_WORKSPACE/apk-contents.txt"
+          done
+          if grep -Eq '^lib/(armeabi-v7a|x86|x86_64)/' "$GITHUB_WORKSPACE/apk-contents.txt"; then
             echo "::error::Unexpected non-ARM64 native libraries."
             exit 1
           fi
+          sha256sum "$APK" > SHA256SUMS.txt
+          echo "Verified ARM64 com.harmon.music, versionCode $HARMON_VERSION_CODE, original signer." >> "$GITHUB_STEP_SUMMARY"
+          ls -lh "$APK" SHA256SUMS.txt
 
-          echo "ARM64 architecture verified."
-
-      - name: Prepare final APK
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p release
-
-          cp "$APK_PATH" \
-            release/Harmon-Phase5-ARM64-Update.apk
-
-          cd release
-
-          sha256sum Harmon-Phase5-ARM64-Update.apk \
-            > SHA256SUMS.txt
-
-          ls -lh
-
-      - name: Upload optimized APK
+      - name: Upload signed update APK
         uses: actions/upload-artifact@v4
         with:
           name: Harmon-Phase5-ARM64-Update
@@ -309,14 +214,31 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-      - name: Upload build diagnostics
+      - name: Collect native build diagnostics
+        if: failure()
+        run: |
+          set +e
+          if [[ -n "${PROJECT_DIR:-}" && -d "$PROJECT_DIR/app/.cxx" ]]; then
+            while IFS= read -r -d '' MANIFEST; do
+              DIR=$(dirname "$MANIFEST")
+              echo "=== $DIR ==="
+              timeout 30s "$ANDROID_HOME/cmake/3.22.1/bin/ninja" -C "$DIR" -d explain -n
+            done < <(find "$PROJECT_DIR/app/.cxx" -name build.ninja -type f -print0) \
+              > "$GITHUB_WORKSPACE/ninja-diagnostics.txt" 2>&1
+          fi
+          exit 0
+
+      - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: Harmon-Build-Diagnostics
           path: |
             build-log.txt
+            future-timestamps.txt
+            ninja-diagnostics.txt
             signing-info.txt
+            apk-info.txt
             apk-contents.txt
             extracted/**/CMakeError.log
             extracted/**/CMakeOutput.log
