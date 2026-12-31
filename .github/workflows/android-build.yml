@@ -167,7 +167,15 @@ jobs:
 
           cd "$PROJECT_DIR"
 
-          chmod u+rw settings.gradle.kts build.gradle.kts
+          echo "Removing previous build caches..."
+
+          find . -type d \
+            \( -name .gradle -o -name .cxx -o -name .externalNativeBuild \) \
+            -prune -exec rm -rf {} +
+
+          rm -rf build app/build
+
+          chmod -R u+rwX .
           chmod u+x gradlew
 
           sed -i '/maven.aliyun.com/d' \
@@ -176,11 +184,14 @@ jobs:
           printf 'sdk.dir=%s\n' "$ANDROID_HOME" \
             > local.properties
 
+          echo "Build environment:"
           java -version
           df -h
           free -h
 
           ./gradlew --version
+
+          echo "Clean build preparation completed."
 
       - name: Build optimized ARM64 release APK
         shell: bash
@@ -192,10 +203,14 @@ jobs:
           ./gradlew :app:assembleArm64FossRelease \
             --no-daemon \
             --no-configuration-cache \
+            --no-build-cache \
+            --console=plain \
             --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx4g -XX:+UseG1GC -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
             "-Pkotlin.daemon.jvmargs=-Xmx2g" \
-            --stacktrace
+            --stacktrace \
+            --info \
+            2>&1 | tee "$GITHUB_WORKSPACE/build-log.txt"
 
       - name: Locate release APK
         shell: bash
@@ -293,3 +308,18 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+      - name: Upload build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Harmon-Build-Diagnostics
+          path: |
+            build-log.txt
+            signing-info.txt
+            apk-contents.txt
+            extracted/**/CMakeError.log
+            extracted/**/CMakeOutput.log
+            extracted/**/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+          retention-days: 7
