@@ -1,10 +1,10 @@
-name: Harmon Phase 5 ARM64 Update APK
+name: Harmon ARM64 Verified Update
 
 on:
   workflow_dispatch:
     inputs:
-      version_code:
-        description: "Installed versionCode or a higher value"
+      installed_code:
+        description: "Current installed versionCode (minimum 88). A new build adds the run number."
         required: true
         default: '88'
         type: string
@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   build:
+    # Only build trusted source from the default branch.
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:
@@ -25,13 +26,50 @@ jobs:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
       SOURCE_ZIP: Harmon-Phase-5.zip
       HARMON_UPDATE: '1'
-      HARMON_VERSION_CODE: ${{ inputs.version_code }}
+      INSTALLED_CODE: ${{ inputs.installed_code }}
       OFFICIAL_SIGNING_CERT_SHA256: 6b15528c411f23ad0b35ffd393b2fdddd964a1715c0f8f5838453793226d0172
 
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Reject stale commits and other branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branch = context.payload.repository.default_branch
+            const {data} = await github.rest.repos.getBranch({...context.repo, branch})
+            if (context.ref !== 'refs/heads/' + branch || data.commit.sha !== context.sha) {
+              core.setFailed('Start a NEW Run workflow on the latest commit of ' + branch)
+            }
+
+      - name: Identify source and allocate build number
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          git ls-files --error-unmatch -- "$SOURCE_ZIP"
+          test -s "$SOURCE_ZIP"
+          [[ "$INSTALLED_CODE" =~ ^[1-9][0-9]{0,9}$ ]] && (( INSTALLED_CODE >= 88 && INSTALLED_CODE < 2100000000 )) || {
+            echo "::error::Enter the installed numeric versionCode, at least 88."
+            exit 1
+          }
+          CODE=$((INSTALLED_CODE + GITHUB_RUN_NUMBER))
+          (( CODE <= 2100000000 )) || exit 1
+          HASH=$(sha256sum "$SOURCE_ZIP" | cut -d' ' -f1)
+          LABEL="Harmon-ARM64-b${CODE}-${HASH:0:12}-r${GITHUB_RUN_NUMBER}-a${GITHUB_RUN_ATTEMPT}"
+          echo "HARMON_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "BUILD_LABEL=$LABEL" >> "$GITHUB_ENV"
+          rm -rf -- release
+          mkdir release
+          {
+            echo "Source: $SOURCE_ZIP"
+            echo "ZIP SHA-256: $HASH"
+            echo "Commit: $GITHUB_SHA"
+            echo "Build: $CODE"
+            echo "Run: $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT"
+          } | tee release/source.txt
+          cat release/source.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -71,9 +109,11 @@ jobs:
           set -euo pipefail
           test -f "$SOURCE_ZIP"
           unzip -tq "$SOURCE_ZIP"
-          mkdir -p extracted
+          rm -rf -- extracted
+          mkdir extracted
           unzip -oq "$SOURCE_ZIP" -d extracted
           chmod -R u+rwX extracted
+          COUNT=0
           PROJECT_DIR=""
           while IFS= read -r -d '' WRAPPER; do
             DIR=$(dirname "$WRAPPER")
@@ -82,10 +122,15 @@ jobs:
                   -f "$DIR/gradle/wrapper/gradle-wrapper.jar" &&
                   -f "$DIR/gradle/wrapper/gradle-wrapper.properties" ]]; then
               PROJECT_DIR="$DIR"
-              break
+              COUNT=$((COUNT + 1))
             fi
           done < <(find "$GITHUB_WORKSPACE/extracted" -type f -name gradlew -print0 | sort -z)
-          test -n "$PROJECT_DIR"
+          if (( COUNT != 1 )); then
+            echo "::error::Expected one complete Gradle project, found $COUNT."
+            exit 1
+          fi
+          mkdir -p "$PROJECT_DIR/app/src/main/assets"
+          cp release/source.txt "$PROJECT_DIR/app/src/main/assets/harmon-build.txt"
           chmod u+x "$PROJECT_DIR/gradlew"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Project: $PROJECT_DIR"
@@ -169,7 +214,7 @@ jobs:
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           mkdir -p "$GITHUB_WORKSPACE/release"
           ALIGNED="$RUNNER_TEMP/harmon-aligned.apk"
-          OUT="$GITHUB_WORKSPACE/release/Harmon-Phase5-ARM64-Update.apk"
+          OUT="$GITHUB_WORKSPACE/release/$BUILD_LABEL.apk"
           "$TOOLS/zipalign" -f -P 16 4 "$APK" "$ALIGNED"
           "$TOOLS/apksigner" sign \
             --ks "$HOME/.android/debug.keystore" \
@@ -182,7 +227,7 @@ jobs:
           set -euo pipefail
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           cd "$GITHUB_WORKSPACE/release"
-          APK=Harmon-Phase5-ARM64-Update.apk
+          APK=$BUILD_LABEL.apk
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" \
             | tee "$GITHUB_WORKSPACE/signing-info.txt"
           ACTUAL=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' \
@@ -201,6 +246,7 @@ jobs:
             echo "::error::Unexpected non-ARM64 native libraries."
             exit 1
           fi
+          unzip -p "$APK" assets/harmon-build.txt | cmp - source.txt
           sha256sum "$APK" > SHA256SUMS.txt
           echo "Verified ARM64 com.harmon.music, versionCode $HARMON_VERSION_CODE, original signer." >> "$GITHUB_STEP_SUMMARY"
           ls -lh "$APK" SHA256SUMS.txt
@@ -208,7 +254,7 @@ jobs:
       - name: Upload signed update APK
         uses: actions/upload-artifact@v4
         with:
-          name: Harmon-Phase5-ARM64-Update
+          name: ${{ env.BUILD_LABEL }}
           path: release/
           if-no-files-found: error
           compression-level: 0
