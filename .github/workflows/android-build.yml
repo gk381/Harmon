@@ -3,6 +3,10 @@ name: Harmon ARM64 Verified Update
 on:
   workflow_dispatch:
     inputs:
+      expected_zip_sha256:
+        description: "Paste the full 64-character SHA-256 of the intended source ZIP"
+        required: true
+        type: string
       installed_code:
         description: "Current installed versionCode (minimum 88). A new build adds the run number."
         required: true
@@ -45,6 +49,8 @@ jobs:
             }
 
       - name: Identify source and allocate build number
+        env:
+          EXPECTED_ZIP_SHA256: ${{ inputs.expected_zip_sha256 }}
         run: |
           set -euo pipefail
           [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
@@ -57,6 +63,17 @@ jobs:
           CODE=$((INSTALLED_CODE + GITHUB_RUN_NUMBER))
           (( CODE <= 2100000000 )) || exit 1
           HASH=$(sha256sum "$SOURCE_ZIP" | cut -d' ' -f1)
+          EXPECTED="${EXPECTED_ZIP_SHA256,,}"
+          if [[ ! "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Paste the full 64-character source ZIP SHA-256."
+            exit 1
+          fi
+          if [[ "$HASH" != "$EXPECTED" ]]; then
+            echo "::error::Source mismatch. Expected $EXPECTED but found $HASH at commit $GITHUB_SHA"
+            printf 'Source mismatch\n\nExpected `%s`\n\nActual `%s`\n\nCommit `%s`\n' "$EXPECTED" "$HASH" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Source ZIP SHA-256 matched the requested build input." >> "$GITHUB_STEP_SUMMARY"
           LABEL="Harmon-ARM64-b${CODE}-${HASH:0:12}-r${GITHUB_RUN_NUMBER}-a${GITHUB_RUN_ATTEMPT}"
           echo "HARMON_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
           echo "BUILD_LABEL=$LABEL" >> "$GITHUB_ENV"
